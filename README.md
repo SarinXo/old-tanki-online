@@ -9,9 +9,15 @@
 
 ## 1. База данных
 
-В корне проекта есть `docker-compose.yml` (MySQL 8.0, база `gtanks`, root без пароля, схема из `Database.sql` подхватывается автоматически).
+Окружение лежит в папке `environment/`:
+
+- `environment/docker-compose.yml` — MySQL 8.0, база `gtanks`, root без пароля;
+- `environment/db/init.sql` — SQL-схема, которая автоматически подхватывается при первом старте.
+
+Запуск:
 
 ```bash
+cd environment
 docker compose up -d
 ```
 
