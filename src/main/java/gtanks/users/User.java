@@ -70,6 +70,9 @@ implements Serializable {
     @Column(name="wealth", unique=true, nullable=false)
     private int wealth = 0;
     @Transient
+    private boolean bot;
+
+    @Transient
     private UserLocation userLocation;
     @Transient
     private Karma karma;
@@ -306,6 +309,14 @@ implements Serializable {
 
     public void setLocalization(Localization localization) {
         this.localization = localization;
+    }
+
+    public boolean isBot() {
+        return this.bot;
+    }
+
+    public void setBot(boolean bot) {
+        this.bot = bot;
     }
 }
 

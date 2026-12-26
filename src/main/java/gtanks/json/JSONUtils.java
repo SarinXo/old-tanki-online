@@ -2,6 +2,7 @@ package gtanks.json;
 
 import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.bots.BotPlayerController;
 import gtanks.battles.bonuses.Bonus;
 import gtanks.battles.chat.BattleChatMessage;
 import gtanks.battles.ctf.CTFModel;
@@ -260,6 +261,7 @@ public class JSONUtils {
             usr.put("nickname", bpc.parentLobby.getLocalUser().getNickname());
             usr.put("rank", bpc.parentLobby.getLocalUser().getRang() + 1);
             usr.put("teamType", bpc.playerTeamType);
+            usr.put("isBot", bpc.getUser().isBot());
             users.add(usr);
         }
         obj.put("users", users);
@@ -640,6 +642,7 @@ public class JSONUtils {
         json.put("minRank", battle.minRank);
         json.put("maxRank", battle.maxRank);
         json.put("isPaid", battle.isPaid);
+        json.put("withBots", battle.withBots);
         return json.toJSONString();
     }
 
@@ -657,6 +660,7 @@ public class JSONUtils {
         json.put("minRank", battle.minRank);
         json.put("maxRank", battle.maxRank);
         json.put("isPaid", battle.isPaid);
+        json.put("withBots", battle.withBots);
         return json;
     }
 
@@ -677,6 +681,7 @@ public class JSONUtils {
                     obj_user.put("kills", battlefieldPlayerController.statistic.getKills());
                     obj_user.put("kills", battle.team ? battlefieldPlayerController.statistic.getScore() : battlefieldPlayerController.statistic.getKills());
                     obj_user.put("team_type", battlefieldPlayerController.playerTeamType);
+                    obj_user.put("isBot", battlefieldPlayerController.getUser().isBot());
                     users.add(obj_user);
                 }
                 for (AutoEntryServices.Data data : autoEntryServices.getPlayersByBattle(battle.model)) {
@@ -711,6 +716,7 @@ public class JSONUtils {
             json.put("frielndyFie", battle.friendlyFire);
             json.put("paidBattle", battle.isPaid);
             json.put("withoutBonuses", battle.withoutBonuses);
+            json.put("withBots", battle.withBots);
             json.put("userAlreadyPaid", localUser.getGarage().containsItem("no_supplies"));
             json.put("fullCash", true);
             json.put("spectator", spectator);
@@ -746,6 +752,7 @@ public class JSONUtils {
         }
         json.put("position", String.valueOf(pos.x) + "@" + pos.y + "@" + pos.z + "@" + pos.rot);
         json.put("incration", icration);
+        json.put("icration", icration);
         json.put("tank_id", idTank);
         json.put("nickname", nickname);
         json.put("state", controller.tank.state);
@@ -789,6 +796,35 @@ public class JSONUtils {
         json.put("turretDir", tank.turretDir);
         json.put("ctrlBits", tank.controllBits);
         json.put("tank_id", tank.id);
+        return json.toJSONString();
+    }
+
+    public static String parseBotMoveCommand(BotPlayerController bot) {
+        Tank tank = bot.tank;
+        JSONObject json = new JSONObject();
+        JSONObject pos = new JSONObject();
+        JSONObject orient = new JSONObject();
+        JSONObject line = new JSONObject();
+        JSONObject angle = new JSONObject();
+        pos.put("x", Float.valueOf(tank.position == null ? 0.0f : tank.position.x));
+        pos.put("y", Float.valueOf(tank.position == null ? 0.0f : tank.position.y));
+        pos.put("z", Float.valueOf(tank.position == null ? 0.0f : tank.position.z));
+        orient.put("x", Float.valueOf(tank.orientation == null ? 0.0f : tank.orientation.x));
+        orient.put("y", Float.valueOf(tank.orientation == null ? 0.0f : tank.orientation.y));
+        orient.put("z", Float.valueOf(tank.orientation == null ? 0.0f : tank.orientation.z));
+        line.put("x", Float.valueOf(0.0f));
+        line.put("y", Float.valueOf(0.0f));
+        line.put("z", Float.valueOf(0.0f));
+        angle.put("x", Float.valueOf(0.0f));
+        angle.put("y", Float.valueOf(0.0f));
+        angle.put("z", Float.valueOf(0.0f));
+        json.put("botName", bot.getBotUser().getNickname());
+        json.put("position", pos);
+        json.put("turretAngle", Double.valueOf(tank.turretDir));
+        json.put("velocity", line);
+        json.put("orientation", orient);
+        json.put("angleVelocity", angle);
+        json.put("ctrl", Integer.valueOf(0));
         return json.toJSONString();
     }
 

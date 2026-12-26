@@ -13,9 +13,6 @@
         <configuration>
           <source>${maven.compiler.source}</source>
           <target>${maven.compiler.target}</target>
-          <excludes>
-            <exclude>gtanks/discord/**/*.java</exclude>
-          </excludes>
         </configuration>
       </plugin>
       <plugin>

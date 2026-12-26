@@ -50,7 +50,9 @@ public class TanksServices {
         int update = RankUtils.getUpdateNumber(user.getScore());
         lobby.send(Type.LOBBY, "update_rang_progress", String.valueOf(update));
         lobby.send(Type.LOBBY, "add_score", String.valueOf(user.getScore()));
-        this.database.update(user);
+        if (!user.isBot()) {
+            this.database.update(user);
+        }
     }
 
     public void addCrystall(LobbyManager lobby, int crystall) {
@@ -65,7 +67,9 @@ public class TanksServices {
         }
         user.addCrystall(crystall);
         lobby.send(Type.LOBBY, "add_crystall", String.valueOf(user.getCrystall()));
-        this.database.update(user);
+        if (!user.isBot()) {
+            this.database.update(user);
+        }
     }
 
     public void dummyAddCrystall(LobbyManager lobby, int crystall) {
@@ -86,10 +90,12 @@ public class TanksServices {
         int deaths = controller.getLocalUser().getDeaths();
         double kd = deaths == 0 ? (double)kills : (double)kills / (double)deaths;
         controller.getLocalUser().setKd(kd);
-        this.database.setPlace(controller.getLocalUser());
+        if (!controller.getLocalUser().isBot()) {
+            this.database.setPlace(controller.getLocalUser());
+            this.database.update(controller.getLocalUser());
+        }
         int userPlace = controller.getLocalUser().getPlace();
         controller.send(Type.LOBBY, "update_rating_data", String.valueOf(controller.getLocalUser().getRating()), String.valueOf(userPlace));
-        this.database.update(controller.getLocalUser());
     }
 
     public void setBl(boolean bl) {

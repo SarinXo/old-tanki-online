@@ -4,6 +4,7 @@
 package gtanks.battles.timer.runtime;
 
 import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.bots.BotsService;
 import gtanks.battles.managers.SpawnManager;
 import gtanks.battles.tanks.math.Vector3;
 import gtanks.commands.Type;
@@ -128,6 +129,9 @@ public class TankRespawnScheduler {
                 player.battle.tanksKillModel.changeHealth(player.tank, 10000);
                 player.battle.sendToAllPlayers(Type.BATTLE, "spawn", JSONUtils.parseSpawnCommand(player, this.preparedSpawnTask.preparedPosition));
                 player.tank.state = "newcome";
+                if (player.getUser() != null && player.getUser().isBot()) {
+                    BotsService.onBotSpawn(player);
+                }
                 tasks.remove(player);
             } catch (Exception ex) {
                 ex.printStackTrace();

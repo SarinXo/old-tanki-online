@@ -5,6 +5,7 @@ package gtanks.lobby.battles;
 
 import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.bots.BotsService;
 import gtanks.commands.Type;
 import gtanks.json.JSONUtils;
 import gtanks.lobby.battles.BattleInfo;
@@ -29,8 +30,11 @@ public class BattlesList {
         }
         battles.add(btl);
         ++countBattles;
-        lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "create_battle", JSONUtils.parseBattleInfo(btl));
         btl.model = BattlesList.setModel(new BattlefieldModel(btl));
+        if (btl.withBots) {
+            BotsService.fillBattle(btl);
+        }
+        lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "create_battle", JSONUtils.parseBattleInfo(btl));
         return true;
     }
 
@@ -41,10 +45,14 @@ public class BattlesList {
         lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("remove_battle", ";", battle.battleId));
         if (battle.model != null && battle.model.players != null) {
             for (BattlefieldPlayerController player : battle.model.players.values()) {
+                if (player.getUser() != null && player.getUser().isBot()) {
+                    continue;
+                }
                 player.parentLobby.kick();
             }
         }
         battle.model.destroy();
+        BotsService.stopBattle(battle);
         battles.remove(battle);
     }
 

@@ -4,6 +4,7 @@
 package gtanks.battles;
 
 import gtanks.battles.BattlefieldModel;
+import gtanks.battles.bots.BotsService;
 import gtanks.battles.ctf.flags.FlagServer;
 import gtanks.battles.inventory.InventoryController;
 import gtanks.battles.tanks.Tank;
@@ -58,8 +59,10 @@ Comparable<BattlefieldPlayerController> {
         this.statistic = new PlayerStatistic(0, 0, 0);
         this.inventory = new InventoryController(this);
         battle.addPlayer(this);
-        this.sendShotsData();
-        OnlineStats.addInBattleOnline();
+        if (!this.getUser().isBot()) {
+            this.sendShotsData();
+            OnlineStats.addInBattleOnline();
+        }
     }
 
     public User getUser() {
@@ -237,6 +240,7 @@ Comparable<BattlefieldPlayerController> {
             this.tank.angVel = ange;
             this.tank.turretDir = turretDir;
             this.tank.controllBits = bits;
+            BotsService.observeHumanHeight(this);
             this.battle.moveTank(this);
         } catch (Exception ex) {
             ex.printStackTrace();

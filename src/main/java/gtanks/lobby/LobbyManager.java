@@ -1,6 +1,7 @@
 package gtanks.lobby;
 
 import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.bots.BotsService;
 import gtanks.battles.maps.Map;
 import gtanks.battles.maps.MapsLoader;
 import gtanks.battles.spectator.SpectatorController;
@@ -71,11 +72,16 @@ public class LobbyManager {
         this.setChatFloodController(new AntiFloodHandler());
         this.timer = System.currentTimeMillis();
         this.localUser.setUserLocation(UserLocation.BATTLESELECT);
-        lobbysServices.addLobby(this);
-        OnlineStats.addOnline();
+        if (!localUser.isBot()) {
+            lobbysServices.addLobby(this);
+            OnlineStats.addOnline();
+        }
     }
 
     public void send(Type type, String ... args) {
+        if (this.localUser.isBot() || this.networker == null) {
+            return;
+        }
         try {
             this.packetDelayService.send(this.networker, type, args);
         } catch (IOException iOException) {
@@ -324,7 +330,8 @@ public class LobbyManager {
         battle.battleType = "DOM";
         battle.withoutBonuses = (Boolean)parser.get("inventory");
         battle.isPaid = (Boolean)parser.get("pay");
-        battle.isPrivate = (Boolean)parser.get("privateBattle");
+        battle.isPrivate = false;
+        battle.withBots = parser.get("withBots") != null ? (Boolean)parser.get("withBots") : (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
         battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
@@ -411,7 +418,8 @@ public class LobbyManager {
         battle.battleType = "CTF";
         battle.withoutBonuses = (Boolean)parser.get("inventory");
         battle.isPaid = (Boolean)parser.get("pay");
-        battle.isPrivate = (Boolean)parser.get("privateBattle");
+        battle.isPrivate = false;
+        battle.withBots = parser.get("withBots") != null ? (Boolean)parser.get("withBots") : (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
         battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
@@ -498,7 +506,8 @@ public class LobbyManager {
         battle.battleType = "TDM";
         battle.withoutBonuses = (Boolean)parser.get("inventory");
         battle.isPaid = (Boolean)parser.get("pay");
-        battle.isPrivate = (Boolean)parser.get("privateBattle");
+        battle.isPrivate = false;
+        battle.withBots = parser.get("withBots") != null ? (Boolean)parser.get("withBots") : (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
         battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
@@ -550,10 +559,24 @@ public class LobbyManager {
 
     public void onExitFromBattle() {
         if (this.battle != null) {
-            this.battle.destroy(this.autoEntryServices.removePlayer(this.battle.battle, this.getLocalUser().getNickname(), this.battle.playerTeamType, this.battle.battle.battleInfo.team));
+            BattlefieldPlayerController controller = this.battle;
+            BattleInfo battleInfo = controller.battle.battleInfo;
+            String teamType = controller.playerTeamType;
+            boolean cached = this.autoEntryServices.removePlayer(
+                    controller.battle,
+                    this.getLocalUser().getNickname(),
+                    controller.playerTeamType,
+                    controller.battle.battleInfo.team
+            );
+
+            controller.destroy(cached);
             this.battle = null;
-            this.disconnectListener.removeListener(this.battle);
+            this.disconnectListener.removeListener(controller);
             OnlineStats.removeInBattleOnline();
+
+            if (!cached) {
+                BotsService.refillBattle(battleInfo, teamType);
+            }
         }
         if (this.spectatorController != null) {
             this.spectatorController.onDisconnect();
@@ -585,7 +608,13 @@ public class LobbyManager {
         if (battleInfo == null) {
             return;
         }
-        if (battleInfo.model.players.size() >= battleInfo.maxPeople * 2) {
+        String team = red ? "RED" : "BLUE";
+        if (battleInfo.withBots) {
+            BotsService.removeBotForHuman(battleInfo, team);
+        }
+        int teamCount = red ? battleInfo.redPeople : battleInfo.bluePeople;
+        if (battleInfo.model.players.size() >= battleInfo.maxPeople * 2
+                || teamCount >= battleInfo.maxPeople) {
             return;
         }
         if (red) {
@@ -628,6 +657,9 @@ public class LobbyManager {
         }
         if (battleInfo == null) {
             return;
+        }
+        if (battleInfo.withBots) {
+            BotsService.removeBotForHuman(battleInfo, "NONE");
         }
         if (battleInfo.model.players.size() >= battleInfo.maxPeople) {
             return;
@@ -724,7 +756,8 @@ public class LobbyManager {
         battle.countPeople = 0;
         battle.maxRank = maxRang;
         battle.team = false;
-        battle.isPrivate = isPrivate;
+        battle.isPrivate = false;
+        battle.withBots = isPrivate;
         battle.isPaid = pay;
         battle.withoutBonuses = d;
         battle.battleCreator = this.localUser.getNickname();

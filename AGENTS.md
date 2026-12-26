@@ -22,7 +22,7 @@
 - json-simple / Gson
 - Log4j 1.x
 - RMI для платежей и server-tools
-- JDA 5.0.0-alpha.20 — пакет `gtanks.discord` исключён из компиляции
+- JDA 5.0.0-alpha.15
 
 ## Структура проекта
 
@@ -240,7 +240,7 @@ Hibernate-сущности:
 - Не редактируй `dependency-reduced-pom.xml` — он генерируется `maven-shade-plugin`.
 - Не коммить `target/`, `.idea/`, `*.iml`, `server.out.log`, `server.err.log`.
 - Клиент `client/` — готовые бинарники. Менять их только если задача явно про клиент.
-- Пакет `gtanks.discord` исключён из компиляции. Не убирай exclude, пока не починишь совместимость с JDA.
+- Пакет `gtanks.discord` компилируется. Для него нужна JDA 5.0.0-alpha.15: в alpha.20 часть классов переехала/исчезла.
 
 ## Проверка изменений
 
@@ -264,7 +264,7 @@ Hibernate-сущности:
 - **Maven timeout к Maven Central** — часть плагинов может отсутствовать в кэше; использовать закешированные версии/offline.
 - **Конфликт контейнера** — `gtanks-mysql` может уже быть запущен из другой папки; проверить `docker ps`.
 - **Netty 4 vs Netty 3** — код использует `org.jboss.netty`, не `io.netty`.
-- **JDA** — alpha.20 не содержит часть классов; discord-пакет исключён из сборки.
+- **JDA** — alpha.20 не содержит часть классов (`MessageBuilder`, `MessageChannel`, `TextChannel`); используем alpha.15.
 
 ## Частые задачи
 

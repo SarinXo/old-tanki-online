@@ -331,16 +331,27 @@ public class BattlefieldModel {
 
     public void sendAllTanks(BattlefieldPlayerController controller) {
         for (BattlefieldPlayerController player : this.players.values()) {
-            if (player == controller || !player.userInited) continue;
-            controller.send(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            if (player == controller) continue;
+            boolean bot = player.getUser() != null && player.getUser().isBot();
+            if (!player.userInited && !bot) continue;
+            if (bot) {
+                controller.send(Type.BATTLE, "init_bot_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            } else {
+                controller.send(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            }
             this.statistics.changeStatistic(player);
         }
     }
 
     public void sendAllTanks(SpectatorController controller) {
         for (BattlefieldPlayerController player : this.players.values()) {
-            if (!player.userInited) continue;
-            controller.sendCommand(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            boolean bot = player.getUser() != null && player.getUser().isBot();
+            if (!player.userInited && !bot) continue;
+            if (bot) {
+                controller.sendCommand(Type.BATTLE, "init_bot_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            } else {
+                controller.sendCommand(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+            }
             this.statistics.changeStatistic(player);
         }
     }

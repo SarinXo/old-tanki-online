@@ -25,6 +25,7 @@ public class BattleInfo {
     public int maxRank;
     public boolean isPaid;
     public boolean isPrivate;
+    public boolean withBots;
     public int time;
     public int numKills;
     public int numFlags;

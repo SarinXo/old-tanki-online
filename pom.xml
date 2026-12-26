@@ -104,7 +104,7 @@
         <dependency>
             <groupId>net.dv8tion</groupId>
             <artifactId>JDA</artifactId>
-            <version>5.0.0-alpha.20</version>
+            <version>5.0.0-alpha.15</version>
         </dependency>
     </dependencies>
 
@@ -119,11 +119,6 @@
                 <configuration>
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
-                    <excludes>
-                        <!-- Дискорд-бот сейчас не используется (startDiscordBot закомментирован),
-                             а JDA 5.0.0-alpha.20 не содержит часть классов, на которые он ссылается. -->
-                        <exclude>gtanks/discord/**/*.java</exclude>
-                    </excludes>
                 </configuration>
             </plugin>
 
