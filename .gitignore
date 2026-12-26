@@ -1,3 +1,5 @@
 .idea
 target
 tanki-online-old.iml
+server.out.log
+server.err.log
