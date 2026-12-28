@@ -290,8 +290,7 @@ implements Destroyable {
     }
 
     public void addFund(double value) {
-        // Фонд боя растёт в 10 раз быстрее (было * 2.0)
-        this.battleFund += value * 20.0;
+        this.battleFund += value * 2.0;
         this.bfModel.sendToAllPlayers(Type.BATTLE, "change_fund", String.valueOf((int)this.battleFund));
         this.bfModel.bonusesSpawnService.updatedFund();
     }

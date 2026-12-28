@@ -20,9 +20,7 @@ import gtanks.main.params.OnlineStats;
 import gtanks.network.listeners.DisconnectListener;
 import gtanks.services.*;
 import gtanks.services.annotations.ServicesInject;
-import gtanks.services.email.EmailHandler;
 import gtanks.system.dailybonus.DailyBonusService;
-import gtanks.services.NewsService;
 import gtanks.users.TypeUser;
 import gtanks.users.User;
 import gtanks.users.garage.GarageItemsLoader;
@@ -50,14 +48,10 @@ public class LobbyManager {
     private static final ChatModel chatLobby = ChatModel.getInstance();
     @ServicesInject(target=DailyBonusService.class)
     private static final DailyBonusService dailyBonusService = DailyBonusService.instance();
-    @ServicesInject(target=NewsService.class)
-    private static final NewsService newsService = NewsService.instance();
     @ServicesInject(target=AutoEntryServices.class)
     private final AutoEntryServices autoEntryServices = AutoEntryServices.instance();
     @ServicesInject(target=GiftsServices.class)
     private static final GiftsServices giftsService = GiftsServices.instance();
-    @ServicesInject(target=EmailHandler.class)
-    private static final EmailHandler emailHandler = EmailHandler.getInstance();
     private AntiFloodHandler chatFloodController;
     public DisconnectListener disconnectListener;
     public long timer;
@@ -125,8 +119,6 @@ public class LobbyManager {
                     break;
                 }
                 case LOBBY: {
-                    String verificationKey;
-                    String userEmail;
                     if (cmd.args[0].equals("get_hall_of_fame_data")) {
                         this.localUser.setUserLocation(UserLocation.HALL_OF_FAME);
                         this.initHallOfFameData();
@@ -177,8 +169,6 @@ public class LobbyManager {
                     if (cmd.args[0].equals("user_inited")) {
                         dailyBonusService.userInited(this);
                         dailyBonusService.userLoaded(this);
-                        newsService.userInited(this);
-                        newsService.userLoaded(this);
                         if (this.localUser.getFirstPurchase()) {
                             this.send(Type.LOBBY, "show_achievements;{\"ids\":[0,1]}");
                         } else {
@@ -200,47 +190,6 @@ public class LobbyManager {
                         this.sendTableMessage("\u0412\u0430\u0448 \u043f\u0430\u0440\u043e\u043b\u044c \u0438\u0437\u043c\u0435\u043d\u0451\u043d");
                         database.update(this.localUser);
                     }
-                    if (cmd.args[0].equals("update_profile")) {
-                        userEmail = cmd.args[1];
-                        LobbyManager.emailHandler.VerificationKey = verificationKey = emailHandler.generateKey();
-                        LobbyManager.emailHandler.toEmail = userEmail;
-                        emailHandler.sendEmailAsync(userEmail, verificationKey, this.localUser.getNickname());
-                    }
-                    if (cmd.args[0].equals("generate_key_email")) {
-                        userEmail = this.localUser.getEmail();
-                        LobbyManager.emailHandler.VerificationKey = verificationKey = emailHandler.generateKey();
-                        LobbyManager.emailHandler.toEmail = userEmail;
-                        emailHandler.sendEmailAsync(userEmail, verificationKey, this.localUser.getNickname());
-                    }
-                    if (cmd.args[0].equals("confirm_email_code_recovery")) {
-                        if (cmd.args[1].equals(LobbyManager.emailHandler.VerificationKey)) {
-                            this.send(Type.LOBBY, "open_recovery_window");
-                        } else {
-                            this.sendTableMessage("\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043a\u043b\u044e\u0447 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f.");
-                        }
-                    }
-                    if (cmd.args[0].equals("change_pass_email")) {
-                        Logger.debug("User " + this.localUser.getNickname() + " has been channed password by email: " + cmd.args[1]);
-                        this.localUser.setPassword(cmd.args[1]);
-                        if (cmd.args.length > 2 && !cmd.args[2].trim().isEmpty()) {
-                            this.localUser.setEmail(cmd.args[2].trim());
-                        }
-                        this.sendTableMessage("\u0412\u0430\u0448 \u043f\u0430\u0440\u043e\u043b\u044c \u0438\u0437\u043c\u0435\u043d\u0451\u043d");
-                        database.update(this.localUser);
-                    }
-                    if (!cmd.args[0].equals("confirm_email_code")) break;
-                    boolean emailExists = database.checkIfEmailExists(LobbyManager.emailHandler.toEmail);
-                    if (cmd.args[1].equals(LobbyManager.emailHandler.VerificationKey) && !emailExists && this.localUser.getEmail() == null) {
-                        Logger.debug("User " + this.localUser.getNickname() + " confirmed email successfully: " + LobbyManager.emailHandler.toEmail + " Verification Key from Command: " + cmd.args[1]);
-                        this.addCrystall(5);
-                        this.send(Type.LOBBY, "complete_achievement;1");
-                        this.localUser.setEmail(LobbyManager.emailHandler.toEmail);
-                        this.sendTableMessage("\u0412\u0430\u0448\u0430 \u043f\u043e\u0447\u0442\u0430 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u0430.");
-                        database.update(this.localUser);
-                        break;
-                    }
-                    this.sendTableMessage("\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043a\u043b\u044e\u0447 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f.");
-                    break;
                 }
                 case BATTLE: {
                     if (this.battle != null) {

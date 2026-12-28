@@ -21,8 +21,9 @@
 - Quartz 1.8.6
 - json-simple / Gson
 - Log4j 1.x
-- RMI для платежей и server-tools
-- JDA 5.0.0-alpha.20 — пакет `gtanks.discord` исключён из компиляции
+- RMI только для server-tools (удалённый `restart`); платежи вырезаны
+- Discord-бот вырезан (пакет `gtanks.discord` и зависимость JDA удалены из проекта)
+- Почта вырезана (javax.mail, `EmailHandler` и email-команды лобби удалены); поле `email` в БД осталось, но не используется
 
 ## Структура проекта
 
@@ -37,8 +38,8 @@ src/main/java/gtanks/
   lobby/                    # лобби, чат, список боёв, гардероб
   battles/                  # боевая логика, танки, оружие, бонусы, CTF/DOM
   users/                    # User, Garage, Karma, группы, локации
-  services/                 # сервисы: счёт, кристаллы, подарки, email, бан
-  system/                   # Quartz, таймеры, новости, daily bonus, restart
+  services/                 # сервисы: счёт, кристаллы, подарки, бан
+  system/                   # Quartz, таймеры, daily bonus, restart, консоль
   configurator/             # загрузка .cfg-конфигов и OSGi-реестр
   json/                     # JSON-контракты для клиента
   logger/                   # логирование и remote-логи
@@ -181,7 +182,7 @@ type;arg1;arg2;...;end~
 - вход в бой и выход из него;
 - чат лобби;
 - профиль, email, смена пароля;
-- ежедневный бонус, новости, подарки.
+- ежедневный бонус, подарки.
 
 ### Бой
 
@@ -206,7 +207,7 @@ type;arg1;arg2;...;end~
 - На картах регионы `crystal_100` попадают в `goldsRegions`.
 - `BonusesSpawnService.updatedFund` спавнит золото, когда `goldFund` достигает порога.
 - Частота золотых ящиков зависит от скорости роста фонда боя.
-- `TankKillModel.addFund` увеличивает фонд; текущий множитель — `*20.0` (было `*2.0`).
+- `TankKillModel.addFund` увеличивает фонд; текущий множитель — `*2.0` (стандартный).
 - Опыт/очки: `TanksServices.addScore` и `PlayerStatistic.addScore` умножают значение на 10.
 
 ## База данных
@@ -217,9 +218,9 @@ Hibernate-сущности:
 - `Karma`
 - `BlackIP`
 - `LogObject`
-- `Payment`
-- `UserViewedNewsInfo`
 - `ServerToolsLog`
+
+Сущности `Payment` и `UserViewedNewsInfo` вырезаны (платежи и новости удалены из кода; их таблицы остались в живой БД, но в `init.sql` их больше нет).
 
 Важно:
 - в MySQL 8 `rank` — зарезервированное слово;
@@ -240,7 +241,7 @@ Hibernate-сущности:
 - Не редактируй `dependency-reduced-pom.xml` — он генерируется `maven-shade-plugin`.
 - Не коммить `target/`, `.idea/`, `*.iml`, `server.out.log`, `server.err.log`.
 - Клиент `client/` — готовые бинарники. Менять их только если задача явно про клиент.
-- Пакет `gtanks.discord` исключён из компиляции. Не убирай exclude, пока не починишь совместимость с JDA.
+- Discord-бот, платежи и авто-рассылка сообщений в чат (system tips) вырезаны — не возвращай их случайно.
 
 ## Проверка изменений
 
@@ -264,7 +265,6 @@ Hibernate-сущности:
 - **Maven timeout к Maven Central** — часть плагинов может отсутствовать в кэше; использовать закешированные версии/offline.
 - **Конфликт контейнера** — `gtanks-mysql` может уже быть запущен из другой папки; проверить `docker ps`.
 - **Netty 4 vs Netty 3** — код использует `org.jboss.netty`, не `io.netty`.
-- **JDA** — alpha.20 не содержит часть классов; discord-пакет исключён из сборки.
 
 ## Частые задачи
 

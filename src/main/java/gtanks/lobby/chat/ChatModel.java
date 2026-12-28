@@ -34,19 +34,14 @@ import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.function.Predicate;
 
 public class ChatModel {
-    private static final String SYSTEM_TIPS_FILE = ResourceUtils.data("txt/systemTips.txt");
     private static final ChatModel instance = new ChatModel();
     private final ArrayList<ChatMessage> chatMessages;
     private boolean stoped = false;
@@ -62,9 +57,6 @@ public class ChatModel {
     private final PromocodeService promocodeService = PromocodeService.instance();
     private long currDate;
     private static List<String> forbiddenWordParts;
-    private static final long SYSTEM_TIPS_PERIOD_MS = 60000L;
-    private volatile List<String> systemTipsMessages = new ArrayList<String>();
-    private int systemTipIndex = 0;
 
     public static ChatModel getInstance() {
         return instance;
@@ -73,53 +65,6 @@ public class ChatModel {
     private ChatModel() {
         this.chatMessages = new ArrayList();
         forbiddenWordParts = ChatModel.loadForbiddenWordParts();
-        this.systemTipsMessages = this.loadSystemTipsMessages();
-        this.startSystemTipsBroadcastTask();
-    }
-
-    private void startSystemTipsBroadcastTask() {
-        Timer timer = new Timer("LobbySystemTipsTimer", true);
-        timer.scheduleAtFixedRate(new TimerTask(){
-
-            @Override
-            public void run() {
-                ChatModel.this.broadcastSystemTip();
-            }
-        }, SYSTEM_TIPS_PERIOD_MS, SYSTEM_TIPS_PERIOD_MS); // первый SYSTEM_TIPS_PERIOD_MS для первого дропа типа при запуске серва через 1 мин,если надо сразу то меняем SYSTEM_TIPS_PERIOD_MS на 0L
-    }
-
-    private synchronized void broadcastSystemTip() {
-        this.systemTipsMessages = this.loadSystemTipsMessages();
-        if (this.systemTipsMessages.isEmpty()) {
-            return;
-        }
-        if (this.systemTipIndex >= this.systemTipsMessages.size()) {
-            this.systemTipIndex = 0;
-        }
-        String tipMessage = this.systemTipsMessages.get(this.systemTipIndex);
-        ++this.systemTipIndex;
-        this.sendSystemMessageToAll(tipMessage, true);
-    }
-
-    private List<String> loadSystemTipsMessages() {
-        ArrayList<String> messages = new ArrayList<String>();
-        try {
-            String content = new String(Files.readAllBytes(Paths.get(SYSTEM_TIPS_FILE)), StandardCharsets.UTF_8).trim();
-            if (content.isEmpty()) {
-                return messages;
-            }
-            content = content.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n");
-            String[] tips = content.split("\\n");
-            for (String rawTip : tips) {
-                String tip = rawTip.trim();
-                if (tip.isEmpty()) continue;
-                messages.add(tip);
-            }
-        }
-        catch (IOException e) {
-            Logger.log("Failed to load system tips from file: " + e.getMessage());
-        }
-        return messages;
     }
 
     public static List<String> loadForbiddenWordParts() {

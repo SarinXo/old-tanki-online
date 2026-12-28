@@ -9,9 +9,7 @@ import gtanks.logger.remote.LogObject;
 import gtanks.logger.remote.RemoteDatabaseLogger;
 import gtanks.main.database.DatabaseManager;
 import gtanks.main.netty.blackip.BlackIP;
-import gtanks.rmi.payments.mapping.Payment;
 import gtanks.services.hibernate.HibernateService;
-import gtanks.system.news.objects.UserViewedNewsInfo;
 import gtanks.users.TypeUser;
 import gtanks.users.User;
 import gtanks.users.garage.Garage;
@@ -75,39 +73,6 @@ implements DatabaseManager {
         Query deleteKarma = session.createQuery("DELETE FROM Karma K WHERE K.userId = :nickname");
         deleteKarma.setParameter("nickname", (Object)nickname);
         deleteKarma.executeUpdate();
-    }
-
-    @Override
-    public Payment getPaymentById(long paymentId) {
-        Session session = null;
-        Payment payment = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
-            Query query = session.createQuery("FROM Payment WHERE id_payment = :pid");
-            query.setParameter("pid", (Object)paymentId);
-            payment = (Payment)query.uniqueResult();
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
-            RemoteDatabaseLogger.error(e);
-        }
-        return payment;
-    }
-
-    @Override
-    public void update(Payment payment) {
-        Session session = null;
-        Transaction tx = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            tx = session.beginTransaction();
-            session.update(payment);
-            tx.commit();
-        } catch (Exception var5) {
-            var5.printStackTrace();
-            RemoteDatabaseLogger.error(var5);
-        }
     }
 
     @Override
@@ -213,49 +178,6 @@ implements DatabaseManager {
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
         }
-    }
-
-    @Override
-    public boolean checkIfEmailExists(String email) {
-        Session session = null;
-        Long count = 0L;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
-            TypedQuery query = session.createQuery("SELECT COUNT(*) FROM User U WHERE U.email = :email", Long.class);
-            query.setParameter("email", (Object)email);
-            count = (Long) ((Query<?>) query).uniqueResult();
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            if (session != null && session.getTransaction() != null && session.getTransaction().isActive()) {
-                session.getTransaction().rollback();
-            }
-            e.printStackTrace();
-            RemoteDatabaseLogger.error(e);
-        }
-        return count > 0L;
-    }
-
-    @Override
-    public User getUserByEmail(String email) {
-        Session session = null;
-        Transaction tx = null;
-        User user = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            tx = session.beginTransaction();
-            Query query = session.createQuery("FROM User U WHERE U.email = :email");
-            query.setParameter("email", (Object)email);
-            user = (User)query.uniqueResult();
-            tx.commit();
-        } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
-            e.printStackTrace();
-            RemoteDatabaseLogger.error(e);
-        }
-        return user;
     }
 
     @Override
@@ -520,52 +442,5 @@ implements DatabaseManager {
             return null;
         }
         return logs;
-    }
-
-    @Override
-    public UserViewedNewsInfo getUserViewedNews(String userid) {
-        Session session = null;
-        UserViewedNewsInfo news = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
-            Query query = session.createQuery("FROM UserViewedNewsInfo N WHERE N.nickname = :nickname");
-            query.setString("nickname", userid);
-            news = (UserViewedNewsInfo)query.uniqueResult();
-            session.getTransaction().commit();
-        } catch (Exception var5) {
-            var5.printStackTrace();
-            RemoteDatabaseLogger.error(var5);
-        }
-        return news;
-    }
-
-    @Override
-    public void register(UserViewedNewsInfo uvni) {
-        Session session = null;
-        Transaction tx = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            tx = session.beginTransaction();
-            session.save(uvni);
-            tx.commit();
-        } catch (Exception var5) {
-            var5.printStackTrace();
-        }
-    }
-
-    @Override
-    public void update(UserViewedNewsInfo uv) {
-        Session session = null;
-        Transaction tx = null;
-        try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            tx = session.beginTransaction();
-            session.saveOrUpdate(uv);
-            tx.commit();
-        } catch (Exception var5) {
-            var5.printStackTrace();
-            RemoteDatabaseLogger.error(var5);
-        }
     }
 }

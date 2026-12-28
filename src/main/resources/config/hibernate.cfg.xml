@@ -38,7 +38,5 @@
         <mapping class="gtanks.users.karma.Karma"/>
         <mapping class="gtanks.main.netty.blackip.BlackIP"/>
         <mapping class="gtanks.logger.remote.LogObject"/>
-	<mapping class="gtanks.rmi.payments.mapping.Payment"/>
-        <mapping class="gtanks.system.news.objects.UserViewedNewsInfo"/>
      </session-factory>
 </hibernate-configuration>

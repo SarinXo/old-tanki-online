@@ -8,15 +8,14 @@
       "description_ru": "Усовершенствованная версия корпуса «Хорнет», превосходящая по мощи все стоковые модификации, включая M3. Отличается агрессивно-технологическим внешним видом и имеет самую лютую скорость среди всех имеющихся корпусов. Броню сравняли с «Викингом», поэтому тем, кто купил данный корпус, в скором времени мы завернём дуло в обратную сторону. Торопитесь, пока вас не нагнули!",
       "modification": 0,
       "id": "hornetxt",
-      "special_item": true,
       "price_m0": "12000",
-      "price_m1": "-1000",
-      "price_m2": "0",
-      "price_m3": "0",
+      "price_m1": "18000",
+      "price_m2": "24000",
+      "price_m3": "36000",
       "rang_m0": "15",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "rang_m1": "16",
+      "rang_m2": "17",
+      "rang_m3": "18",
       "propertys_m0": [
         {
           "type": "armor",
@@ -31,21 +30,47 @@
           "value": "200"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "159"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "11.9"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "210"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "168"
+        },
+        {
+          "type": "speed",
+          "value": "12.3"
+        },
+        {
+          "type": "turn_speed",
+          "value": "220"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "177"
+        },
+        {
+          "type": "speed",
+          "value": "12.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "230"
+        }
       ]
     },
     {
@@ -55,7 +80,6 @@
       "description_ru": "НЛО — наблюдаемый объект, напоминающий летательный аппарат, принадлежность которого не опознана земными наблюдателями.",
       "modification": 0,
       "id": "ufo",
-      "special_item": true,
       "price_m0": "300",
       "price_m1": "1350",
       "price_m2": "4000",
@@ -119,9 +143,6 @@
           "type": "turn_speed",
           "value": "200"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -131,15 +152,14 @@
       "description_ru": "Усовершенствованная версия корпуса «Викинг», превосходящая по характеристикам все её существующие модификации. И без того бронированный «Викинг» М3, сильно уступает его ХТ варианту. Отличается хорошо запоминающимся внешним видом, который будет радовать своего владельца круглыми сутками. Увы, это орудие произвели в ограниченном количестве и не все смогут успеть его купить. Так что лучше поторопиться, чтобы успеть стать его обладателем.",
       "modification": 0,
       "id": "vikingxt",
-      "special_item": true,
       "price_m0": "20000",
-      "price_m1": "0",
-      "price_m2": "0",
-      "price_m3": "0",
+      "price_m1": "30000",
+      "price_m2": "40000",
+      "price_m3": "60000",
       "rang_m0": "16",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "rang_m1": "17",
+      "rang_m2": "18",
+      "rang_m3": "19",
       "propertys_m0": [
         {
           "type": "armor",
@@ -154,21 +174,47 @@
           "value": "110"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "180"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "9.3"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "120"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "190"
+        },
+        {
+          "type": "speed",
+          "value": "9.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "130"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "201"
+        },
+        {
+          "type": "speed",
+          "value": "10.1"
+        },
+        {
+          "type": "turn_speed",
+          "value": "140"
+        }
       ]
     },
     {
@@ -178,15 +224,14 @@
       "description_ru": "Ходят легенды о корпусе превосходящего по силе мощи все ныне существующие. Даже у самых знаменитых и опытных танкистов, одно его упоминание заставляет кровь стынуть в жилах. Он появляется только на Хэллоуин, что бы посеять зло и страх в души живых людей. Его бояться и ненавидят, из-за его непобедимости и разрушительной мощи. Некоторые бесстрашные, но в основном безумные танкисты будут пытаться всеми силами его заполучить, даже путем обмана и предательств.",
       "modification": 0,
       "id": "mamonthw",
-      "special_item": true,
       "price_m0": "24200",
-      "price_m1": "-1000",
-      "price_m2": "0",
-      "price_m3": "0",
+      "price_m1": "36300",
+      "price_m2": "48400",
+      "price_m3": "72600",
       "rang_m0": "16",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "rang_m1": "17",
+      "rang_m2": "18",
+      "rang_m3": "19",
       "propertys_m0": [
         {
           "type": "armor",
@@ -201,21 +246,47 @@
           "value": "110"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "233"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "5.9"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "120"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "246"
+        },
+        {
+          "type": "speed",
+          "value": "6.3"
+        },
+        {
+          "type": "turn_speed",
+          "value": "130"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "260"
+        },
+        {
+          "type": "speed",
+          "value": "6.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "140"
+        }
       ]
     },
     {
@@ -225,15 +296,14 @@
       "description_ru": "Экспериментальная новогодняя версия корпуса «Диктатор», превосходящая по всем характеристикам все его существующие аналоги. Имеет хорошо запоминающимся праздничный вид, который будет дарить всем настроение грядущего праздника. Такой внешний вид ему придают осколки магического льда, которые использовались при его производстве. Кто-то считает, что эти осколки льда были добыты на Северном Полюсе, неподалёку от базы Санта-Клауса. Увы, этот корпус произвели ограниченной серией, так как его производство оказалась очень затратным..",
       "modification": 0,
       "id": "dictatorny",
-      "special_item": true,
       "price_m0": "24200",
-      "price_m1": "-1000",
-      "price_m2": "0",
-      "price_m3": "0",
+      "price_m1": "36300",
+      "price_m2": "48400",
+      "price_m3": "72600",
       "rang_m0": "13",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "rang_m1": "14",
+      "rang_m2": "15",
+      "rang_m3": "16",
       "propertys_m0": [
         {
           "type": "armor",
@@ -248,21 +318,47 @@
           "value": "170"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "180"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "7.4"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "180"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "190"
+        },
+        {
+          "type": "speed",
+          "value": "7.8"
+        },
+        {
+          "type": "turn_speed",
+          "value": "190"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "201"
+        },
+        {
+          "type": "speed",
+          "value": "8.2"
+        },
+        {
+          "type": "turn_speed",
+          "value": "200"
+        }
       ]
     },
     {
@@ -272,15 +368,14 @@
       "description_ru": "Титан, массовый и живучий корпус, имел всего лишь один недостаток: высокую массу. Несмотря на использование титана в качестве основного компонента масса корпуса все равно не позволяла ему передвигаться по заболоченной местности и мягким грунтам средней полосы. Это делало войска передовой зависимыми от путей сообщения, что не позволяло быстро перебрасывать части между городами, так как противник, понимая что город не удержать, уничтожал большинство дорог перед отступлением. В полевых условия начались попытки модернизировать корпус, так как «Мамонтов», идеально подходящих для боев на передовой, не хватало, и они поставлялись только на самые сложные участки фронта. В 134 ударной части была разработана одна из самых популярных модификаций «Титана»: расширенные гусеницы и новая энергетическая установка позволили танкам не только быстро передвигаться по пересеченной местности, но и открыли возможности по установке дополнительных бронепластин. Лобовая проекция была укреплена сверхтугоплавкими разнесенными плитами, которые эффективно защищали танки от любого термического воздействия. Умельцев среди танкистов было не так уж и много, а официального принятия модернизированного «Титана» на вооружение не последовало, поэтому на данный момент сохранилось лишь небольшое количество доработанных корпусов.",
       "modification": 0,
       "id": "titanxt",
-      "special_item": true,
-      "price_m0": "20",
-      "price_m1": "100",
-      "price_m2": "300",
-      "price_m3": "900",
-      "rang_m0": "1",
-      "rang_m1": "5",
-      "rang_m2": "7",
-      "rang_m3": "9",
+      "price_m0": "20000",
+      "price_m1": "30000",
+      "price_m2": "40000",
+      "price_m3": "60000",
+      "rang_m0": "16",
+      "rang_m1": "17",
+      "rang_m2": "18",
+      "rang_m3": "19",
       "propertys_m0": [
         {
           "type": "armor",
@@ -295,39 +390,64 @@
           "value": "80"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "212"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "6.9"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "90"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "224"
+        },
+        {
+          "type": "speed",
+          "value": "7.3"
+        },
+        {
+          "type": "turn_speed",
+          "value": "100"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "236"
+        },
+        {
+          "type": "speed",
+          "value": "7.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "110"
+        }
       ]
     },
     {
       "name_ru": "Хантер Halloween",
       "name_en": "Hunter Halloween",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A special Halloween edition of the «Hunter»: dark plating, a glowing pattern and a permanently empty trunk for a pumpkin. Rumor has it that after midnight the tank slightly steers itself towards the nearest cemetery.",
+      "description_ru": "Специальная модификация «Хантера» к Хэллоуину: тёмная обшивка, светящийся узор и вечно пустой багажник для тыквы. Ходят слухи, что после полуночи танк слегка сам рулит в сторону ближайшего кладбища.",
       "modification": 0,
       "id": "hunterhw",
-      "special_item": true,
       "price_m0": "7000",
-      "price_m1": "-1000",
-      "price_m2": "0",
-      "price_m3": "0",
+      "price_m1": "10500",
+      "price_m2": "14000",
+      "price_m3": "21000",
       "rang_m0": "14",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "rang_m1": "15",
+      "rang_m2": "16",
+      "rang_m3": "17",
       "propertys_m0": [
         {
           "type": "armor",
@@ -342,39 +462,64 @@
           "value": "165"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "159"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "8.9"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "175"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "168"
+        },
+        {
+          "type": "speed",
+          "value": "9.3"
+        },
+        {
+          "type": "turn_speed",
+          "value": "185"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "177"
+        },
+        {
+          "type": "speed",
+          "value": "9.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "195"
+        }
       ]
     },
     {
       "name_ru": "Преторианец",
       "name_en": "Praetorian",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A heavy hull with reinforced armor of the praetorian guard. It withstands almost everything, except the reproach that it was bought with crystals.",
+      "description_ru": "Тяжёлый корпус с усиленной бронёй преторианской гвардии. Выдерживает почти всё, кроме упрёка в том, что его купили за кристаллы.",
       "modification": 0,
       "id": "praetorian",
-      "special_item": true,
       "price_m0": "12000",
-      "price_m1": "-1000",
-      "price_m2": "0",
-      "price_m3": "0",
-      "rang_m0": "1",
-      "rang_m1": "0",
-      "rang_m2": "0",
-      "rang_m3": "0",
+      "price_m1": "18000",
+      "price_m2": "24000",
+      "price_m3": "36000",
+      "rang_m0": "15",
+      "rang_m1": "16",
+      "rang_m2": "17",
+      "rang_m3": "18",
       "propertys_m0": [
         {
           "type": "armor",
@@ -389,21 +534,47 @@
           "value": "200"
         }
       ],
-      "propertys_m1": [],
-      "propertys_m2": [],
-      "propertys_m3": [
+      "propertys_m1": [
         {
-          "type": "armor"
+          "type": "armor",
+          "value": "159"
         },
         {
-          "type": "speed"
+          "type": "speed",
+          "value": "11.9"
         },
         {
-          "type": "turn_speed"
+          "type": "turn_speed",
+          "value": "210"
         }
       ],
-      "groups": [
-        "admin"
+      "propertys_m2": [
+        {
+          "type": "armor",
+          "value": "168"
+        },
+        {
+          "type": "speed",
+          "value": "12.3"
+        },
+        {
+          "type": "turn_speed",
+          "value": "220"
+        }
+      ],
+      "propertys_m3": [
+        {
+          "type": "armor",
+          "value": "177"
+        },
+        {
+          "type": "speed",
+          "value": "12.7"
+        },
+        {
+          "type": "turn_speed",
+          "value": "230"
+        }
       ]
     }
   ]

@@ -5,8 +5,6 @@ package gtanks.main.database;
 
 import gtanks.logger.remote.LogObject;
 import gtanks.main.netty.blackip.BlackIP;
-import gtanks.rmi.payments.mapping.Payment;
-import gtanks.system.news.objects.UserViewedNewsInfo;
 import gtanks.users.User;
 import gtanks.users.garage.Garage;
 import gtanks.users.karma.Karma;
@@ -49,21 +47,6 @@ public interface DatabaseManager {
 
     public boolean contains(String var1);
 
-    public UserViewedNewsInfo getUserViewedNews(String var1);
-
-
-    public void register(UserViewedNewsInfo var1);
-
-    public void update(UserViewedNewsInfo var1);
-
     public String initHallOfFameData();
-
-    public Payment getPaymentById(long var1);
-
-    public void update(Payment var1);
-
-    public boolean checkIfEmailExists(String var1);
-
-    public User getUserByEmail(String var1);
 }
 

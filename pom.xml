@@ -33,11 +33,6 @@
             <artifactId>hibernate-c3p0</artifactId>
             <version>5.6.15.Final</version>
         </dependency>
-        <dependency>
-            <groupId>org.hibernate.common</groupId>
-            <artifactId>hibernate-commons-annotations</artifactId>
-            <version>5.1.2.Final</version>
-        </dependency>
 
         <!-- io.netty -->
         <dependency>
@@ -60,30 +55,18 @@
             <version>1.8.6</version>
         </dependency>
 
-        <!-- SLF4J API -->
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>2.0.7</version>
-        </dependency>
-
         <!-- JSON Libraries -->
         <dependency>
             <groupId>com.googlecode.json-simple</groupId>
             <artifactId>json-simple</artifactId>
             <version>1.1.1</version>
-        </dependency>
-        <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.10.1</version>
-        </dependency>
-
-        <!-- JavaMail -->
-        <dependency>
-            <groupId>com.sun.mail</groupId>
-            <artifactId>javax.mail</artifactId>
-            <version>1.6.2</version>
+            <exclusions>
+                <!-- junit тянет hamcrest в shaded jar, в рантайме не нужен -->
+                <exclusion>
+                    <groupId>junit</groupId>
+                    <artifactId>junit</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Log4j -->
@@ -98,13 +81,13 @@
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
             <version>8.0.30</version>
-        </dependency>
-
-        <!-- Discord Bot -->
-        <dependency>
-            <groupId>net.dv8tion</groupId>
-            <artifactId>JDA</artifactId>
-            <version>5.0.0-alpha.20</version>
+            <exclusions>
+                <!-- protobuf нужен только для X DevAPI, классический JDBC его не использует -->
+                <exclusion>
+                    <groupId>com.google.protobuf</groupId>
+                    <artifactId>protobuf-java</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 
@@ -119,11 +102,6 @@
                 <configuration>
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
-                    <excludes>
-                        <!-- Дискорд-бот сейчас не используется (startDiscordBot закомментирован),
-                             а JDA 5.0.0-alpha.20 не содержит часть классов, на которые он ссылается. -->
-                        <exclude>gtanks/discord/**/*.java</exclude>
-                    </excludes>
                 </configuration>
             </plugin>
 

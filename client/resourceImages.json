@@ -2207,6 +2207,46 @@
 			"src": "colormaps/euro2012/image.jpg"
 		},
 		{
+			"name": "candycase_m0_preview",
+			"src": "colormaps/candycase/preview.png"
+		},
+		{
+			"name": "candycase_m0",
+			"src": "colormaps/candycase/image.jpg"
+		},
+		{
+			"name": "blueray_m0_preview",
+			"src": "colormaps/blueray/preview.png"
+		},
+		{
+			"name": "blueray_m0",
+			"src": "colormaps/blueray/image.jpg"
+		},
+		{
+			"name": "dima_m0_preview",
+			"src": "colormaps/dima/preview.png"
+		},
+		{
+			"name": "dima_m0",
+			"src": "colormaps/dima/image.jpg"
+		},
+		{
+			"name": "eternity_m0_preview",
+			"src": "colormaps/eternity/preview.png"
+		},
+		{
+			"name": "eternity_m0",
+			"src": "colormaps/eternity/image.jpg"
+		},
+		{
+			"name": "phenix_m0_preview",
+			"src": "colormaps/phenix/preview.png"
+		},
+		{
+			"name": "phenix_m0",
+			"src": "colormaps/phenix/image.jpg"
+		},
+		{
 			"name": "cords",
 			"src": "bonus/cords.png"
 		},
