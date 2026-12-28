@@ -33,14 +33,14 @@ public class BonusTakeModel {
             case CRYSTALL: {
                 player.parentLobby.getLocalUser().addCrystall(1);
                 player.send(Type.BATTLE, "set_cry", String.valueOf(player.parentLobby.getLocalUser().getCrystall()));
-                this.database.update(player.getUser());
+                player.parentLobby.markUserDirty();
                 break;
             }
             case GOLD: {
                 this.bfModel.sendUserLogMessage(player.parentLobby.getLocalUser().getNickname(), "\u0432\u0437\u044f\u043b \u0437\u043e\u043b\u043e\u0442\u043e\u0439 \u044f\u0449\u0438\u043a");
                 player.parentLobby.getLocalUser().addCrystall(100);
                 player.send(Type.BATTLE, "set_cry", String.valueOf(player.parentLobby.getLocalUser().getCrystall()));
-                this.database.update(player.getUser());
+                player.parentLobby.markUserDirty();
                 break;
             }
             case GIFT: {
@@ -50,8 +50,7 @@ public class BonusTakeModel {
                     player.getGarage().items.add(bonusItem);
                 }
                 ++bonusItem.count;
-                player.parentLobby.getLocalUser().getGarage().parseJSONData();
-                this.database.update(player.parentLobby.getLocalUser().getGarage());
+                player.parentLobby.markGarageDirty();
                 break;
             }
             case ARMOR: {

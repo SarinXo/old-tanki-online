@@ -50,7 +50,7 @@ public class TanksServices {
         int update = RankUtils.getUpdateNumber(user.getScore());
         lobby.send(Type.LOBBY, "update_rang_progress", String.valueOf(update));
         lobby.send(Type.LOBBY, "add_score", String.valueOf(user.getScore()));
-        this.database.update(user);
+        lobby.markUserDirty();
     }
 
     public void addCrystall(LobbyManager lobby, int crystall) {
@@ -65,7 +65,7 @@ public class TanksServices {
         }
         user.addCrystall(crystall);
         lobby.send(Type.LOBBY, "add_crystall", String.valueOf(user.getCrystall()));
-        this.database.update(user);
+        lobby.markUserDirty();
     }
 
     public void dummyAddCrystall(LobbyManager lobby, int crystall) {
@@ -89,7 +89,7 @@ public class TanksServices {
         this.database.setPlace(controller.getLocalUser());
         int userPlace = controller.getLocalUser().getPlace();
         controller.send(Type.LOBBY, "update_rating_data", String.valueOf(controller.getLocalUser().getRating()), String.valueOf(userPlace));
-        this.database.update(controller.getLocalUser());
+        controller.markUserDirty();
     }
 
     public void setBl(boolean bl) {

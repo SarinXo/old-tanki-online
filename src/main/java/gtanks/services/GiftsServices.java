@@ -147,8 +147,7 @@ public class GiftsServices {
         if (item.count <= 0) {
             lobby.getLocalUser().getGarage().items.remove(item);
         }
-        lobby.getLocalUser().getGarage().parseJSONData();
-        database.update(lobby.getLocalUser().getGarage());
+        lobby.markGarageDirty();
     }
 
     private String getItemNameWithCount(LobbyManager lobby, String itemId, int countItems) {

@@ -141,8 +141,7 @@ public class PromocodeService {
                 bonusItem.count = (int)((long)bonusItem.count + count);
             }
         }
-        lobby.getLocalUser().getGarage().parseJSONData();
-        this.database.update(lobby.getLocalUser().getGarage());
+        lobby.markGarageDirty();
     }
 
     public void sendTableMessage(LobbyManager lobby, String msg) {

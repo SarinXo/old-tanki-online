@@ -30,7 +30,7 @@ public class SystemBattlesHandler {
         battle.friendlyFire = false;
         battle.withoutBonuses = true;
         battle.name = "For newbies DM";
-        battle.map = MapsLoader.maps.get("map_ny_2021");
+        battle.map = MapsLoader.getMap("map_ny_2021");
         battle.maxPeople = 12;
         battle.autobalance = false;
         battle.time = 600;
@@ -52,7 +52,7 @@ public class SystemBattlesHandler {
         battle.friendlyFire = false;
         battle.withoutBonuses = true;
         battle.name = "For middle DM";
-        battle.map = MapsLoader.maps.get("map_desert");
+        battle.map = MapsLoader.getMap("map_desert");
         battle.maxPeople = 15;
         battle.autobalance = false;
         battle.time = 2100;
@@ -73,7 +73,7 @@ public class SystemBattlesHandler {
         battle.friendlyFire = false;
         battle.withoutBonuses = true;
         battle.name = "For All DM";
-        battle.map = MapsLoader.maps.get("map_highway");
+        battle.map = MapsLoader.getMap("map_highway");
         battle.maxPeople = 20;
         battle.autobalance = false;
         battle.time = 4000;

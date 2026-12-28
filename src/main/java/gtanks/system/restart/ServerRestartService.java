@@ -30,6 +30,8 @@ public class ServerRestartService {
     private static final NettyService nettyServices = NettyService.inject();
 
     public void restart() {
+        // Сохраняем прогресс всех онлайновых игроков до перезапуска
+        lobbysServices.flushAll();
         lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.ALL, "server_halt");
         quartzService.addJob("ServerRestartJob", "Systems Jobs", e -> {
             TankRespawnScheduler.dispose();

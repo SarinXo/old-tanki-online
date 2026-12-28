@@ -55,10 +55,7 @@ public class InventoryController {
             if (item.count <= 0) {
                 this.player.getGarage().items.remove(item);
             }
-            new Thread(() -> {
-                this.player.getGarage().parseJSONData();
-                this.database.update(this.player.getGarage());
-            }).start();
+            this.player.parentLobby.markGarageDirty();
         }
     }
 

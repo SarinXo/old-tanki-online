@@ -144,7 +144,7 @@ public class ChatModel {
                 case "cb": {
                     if (arguments.length >= 8) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -173,7 +173,7 @@ public class ChatModel {
                 case "cbtdm": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -204,7 +204,7 @@ public class ChatModel {
                 case "cbctf": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -235,7 +235,7 @@ public class ChatModel {
                 case "cbdom": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
