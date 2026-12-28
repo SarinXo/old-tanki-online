@@ -17,11 +17,8 @@ import gtanks.users.garage.GarageItemsLoader;
 import gtanks.users.groups.UserGroupsLoader;
 import gtanks.utils.ResourceUtils;
 import gtanks.utils.RankUtils;
-import gtanks.discord.JdaBot;
 import org.apache.log4j.PropertyConfigurator;
 import org.hibernate.Session;
-
-import javax.security.auth.login.LoginException;
 
 public class Main {
 
@@ -71,14 +68,5 @@ public class Main {
         HullsFactory.init(ResourceUtils.data("config/equipment/hulls"));
         RankUtils.init();
         SystemConsoleHandler.getInstance().start();
-    }
-
-    private static void startDiscordBot(String token) {
-        try {
-            JdaBot.initialize(token);
-        } catch (InterruptedException | LoginException e) {
-            e.printStackTrace();
-            RemoteDatabaseLogger.error(e);
-        }
     }
 }

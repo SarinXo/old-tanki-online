@@ -48,7 +48,7 @@ public class DominationModel
             this.points.put(keypoint.getPointId(), point);
             this.pointsHandlers.add(new DominationPointHandler(point));
         }
-        this.quartzService.addJobInterval(this.QUARTZ_NAME, QUARTZ_GROUP, e -> this.pointsHandlers.forEach(point -> point.update()), TimeType.MS, 100L);
+        this.quartzService.addJobInterval(this.QUARTZ_NAME, QUARTZ_GROUP, () -> this.pointsHandlers.forEach(point -> point.update()), TimeType.MS, 100L);
     }
 
     public void sendInitData(BattlefieldPlayerController player) {

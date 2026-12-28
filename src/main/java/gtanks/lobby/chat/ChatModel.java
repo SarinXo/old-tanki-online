@@ -34,19 +34,16 @@ import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import java.util.Timer;
-import java.util.TimerTask;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ChatModel {
-    private static final String SYSTEM_TIPS_FILE = ResourceUtils.data("txt/systemTips.txt");
     private static final ChatModel instance = new ChatModel();
     private final ArrayList<ChatMessage> chatMessages;
     private boolean stoped = false;
@@ -62,9 +59,8 @@ public class ChatModel {
     private final PromocodeService promocodeService = PromocodeService.instance();
     private long currDate;
     private static List<String> forbiddenWordParts;
-    private static final long SYSTEM_TIPS_PERIOD_MS = 60000L;
-    private volatile List<String> systemTipsMessages = new ArrayList<String>();
-    private int systemTipIndex = 0;
+    // все запрещённые слова одним паттерном — один проход по тексту вместо 1300+ indexOf
+    private static volatile Pattern forbiddenPattern;
 
     public static ChatModel getInstance() {
         return instance;
@@ -73,53 +69,22 @@ public class ChatModel {
     private ChatModel() {
         this.chatMessages = new ArrayList();
         forbiddenWordParts = ChatModel.loadForbiddenWordParts();
-        this.systemTipsMessages = this.loadSystemTipsMessages();
-        this.startSystemTipsBroadcastTask();
+        forbiddenPattern = ChatModel.compileForbiddenPattern(forbiddenWordParts);
     }
 
-    private void startSystemTipsBroadcastTask() {
-        Timer timer = new Timer("LobbySystemTipsTimer", true);
-        timer.scheduleAtFixedRate(new TimerTask(){
-
-            @Override
-            public void run() {
-                ChatModel.this.broadcastSystemTip();
+    private static Pattern compileForbiddenPattern(List<String> words) {
+        StringBuilder alternation = new StringBuilder();
+        for (String word : words) {
+            if (word.isEmpty()) continue;
+            if (alternation.length() > 0) {
+                alternation.append('|');
             }
-        }, SYSTEM_TIPS_PERIOD_MS, SYSTEM_TIPS_PERIOD_MS); // первый SYSTEM_TIPS_PERIOD_MS для первого дропа типа при запуске серва через 1 мин,если надо сразу то меняем SYSTEM_TIPS_PERIOD_MS на 0L
-    }
-
-    private synchronized void broadcastSystemTip() {
-        this.systemTipsMessages = this.loadSystemTipsMessages();
-        if (this.systemTipsMessages.isEmpty()) {
-            return;
+            alternation.append(Pattern.quote(word));
         }
-        if (this.systemTipIndex >= this.systemTipsMessages.size()) {
-            this.systemTipIndex = 0;
+        if (alternation.length() == 0) {
+            return null;
         }
-        String tipMessage = this.systemTipsMessages.get(this.systemTipIndex);
-        ++this.systemTipIndex;
-        this.sendSystemMessageToAll(tipMessage, true);
-    }
-
-    private List<String> loadSystemTipsMessages() {
-        ArrayList<String> messages = new ArrayList<String>();
-        try {
-            String content = new String(Files.readAllBytes(Paths.get(SYSTEM_TIPS_FILE)), StandardCharsets.UTF_8).trim();
-            if (content.isEmpty()) {
-                return messages;
-            }
-            content = content.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n");
-            String[] tips = content.split("\\n");
-            for (String rawTip : tips) {
-                String tip = rawTip.trim();
-                if (tip.isEmpty()) continue;
-                messages.add(tip);
-            }
-        }
-        catch (IOException e) {
-            Logger.log("Failed to load system tips from file: " + e.getMessage());
-        }
-        return messages;
+        return Pattern.compile(alternation.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     public static List<String> loadForbiddenWordParts() {
@@ -179,7 +144,7 @@ public class ChatModel {
                 case "cb": {
                     if (arguments.length >= 8) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -208,7 +173,7 @@ public class ChatModel {
                 case "cbtdm": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -239,7 +204,7 @@ public class ChatModel {
                 case "cbctf": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -270,7 +235,7 @@ public class ChatModel {
                 case "cbdom": {
                     if (arguments.length >= 7) {
                         BattleInfo battle = new BattleInfo();
-                        battle.map = MapsLoader.maps.get(arguments[1]);
+                        battle.map = MapsLoader.getMap(arguments[1]);
                         battle.maxPeople = Integer.parseInt(arguments[2]);
                         battle.minRank = Integer.parseInt(arguments[3]);
                         battle.maxRank = Integer.parseInt(arguments[4]);
@@ -574,16 +539,16 @@ public class ChatModel {
         for (int i = 0; i < mask.length; ++i) {
             mask[i] = false;
         }
-        String loweredText = msg.text.toLowerCase();
-        for (String forbiddenWord : forbiddenWordParts) {
-            int fwPosition = loweredText.indexOf(forbiddenWord);
-            while (fwPosition != -1) {
-                if (fwPosition != -1) {
-                    for (int i = 0; i < forbiddenWord.length(); ++i) {
-                        mask[i + fwPosition] = true;
-                    }
+        Pattern pattern = forbiddenPattern;
+        if (pattern != null) {
+            String loweredText = msg.text.toLowerCase();
+            Matcher matcher = pattern.matcher(loweredText);
+            while (matcher.find()) {
+                int matchStart = matcher.start();
+                int matchLength = matcher.end() - matchStart;
+                for (int i = 0; i < matchLength; ++i) {
+                    mask[matchStart + i] = true;
                 }
-                fwPosition = loweredText.indexOf(forbiddenWord, fwPosition + forbiddenWord.length());
             }
         }
         StringBuilder result = new StringBuilder(text);

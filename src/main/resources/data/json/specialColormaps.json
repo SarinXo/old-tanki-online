@@ -8,17 +8,13 @@
       "description_ru": "Это уникальное покрытие было разработано для членов команды паркура «Академия Паркура». Эти ребята не только выполняют различные трюки на своих танках, но и выпускают отличные видеогайды.",
       "modification": 0,
       "id": "tot",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "3000",
+      "rang_m0": "7",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -28,17 +24,13 @@
       "description_ru": "Данная краска создана специально для группы операторов «Танков Онлайн». Её наличие говорит о том, что владелец покрытия — настоящий мастер съёмки и монтажа.",
       "modification": 0,
       "id": "spectator",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "3000",
+      "rang_m0": "7",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -48,17 +40,13 @@
       "description_ru": "Это уникальное покрытие найдено во время археологических раскопок древнего города, где располагался храм солнечного божества. Легенды гласят, что обладатель этой краски получает заключённую в ней безграничную энергию — и может использовать её только в созидательных целях, в творчестве. Каждый художник мечтает заполучить экземпляр, но только легионеры Творческой Лиги имеют право носить корону Гелиоса.",
       "modification": 0,
       "id": "helios",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "5000",
+      "rang_m0": "9",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -68,29 +56,24 @@
       "description_ru": "Это уникальное покрытие найдено во время археологических раскопок древнего города, где располагался храм солнечного божества. Легенды гласят, что обладатель этой краски получает заключённую в ней безграничную энергию — и может использовать её только в созидательных целях, в творчестве. Каждый художник мечтает заполучить экземпляр, но только легионеры Творческой Лиги имеют право носить корону Гелиоса.",
       "modification": 0,
       "id": "besthelper",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "5000",
+      "rang_m0": "9",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
-      "name_ru": "null",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_ru": "Флеш",
+      "name_en": "Flash",
+      "description_en": "An experimental coating with a mirror finish. It flares up in the sun so brightly that the enemy loses sight of your tank for a couple of seconds.",
+      "description_ru": "Экспериментальное покрытие с зеркальным напылением. Вспыхивает на солнце так, что противник на пару секунд теряет из виду ваш танк.",
       "modification": 0,
       "id": "flash",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "5000",
+      "rang_m0": "9",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -128,21 +111,17 @@
           "type": "shaft_resistance",
           "value": "7%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
-      "name_ru": "null",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_ru": "Амилия",
+      "name_en": "Amilia",
+      "description_en": "A limited edition coating with smooth iridescent gradients. Named after the artist who painted the sketch right on the tank.",
+      "description_ru": "Лимитированная серия покрытия с плавными переливами. Названа в честь художницы, которая рисовала эскиз прямо на танке.",
       "modification": 0,
       "id": "alimia",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -180,9 +159,6 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -192,9 +168,8 @@
       "description_ru": "Основная составляющая этого элитного покрытия — венерианский кислотный туман, состоящий из мельчайших капелек серной кислоты. Добывать и доставлять этот компонент на Землю очень дорого, именно поэтому «Кислоту» не найти в открытой продаже. Но тем, кому всё-таки удалось заполучить заветную краску, не страшны никакие природные катаклизмы!",
       "modification": 0,
       "id": "acid",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "12000",
+      "rang_m0": "12",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -232,9 +207,6 @@
           "type": "shaft_resistance",
           "value": "15%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -244,9 +216,8 @@
       "description_ru": "Уникальное покрытие «Чемпион» нельзя купить ни за какие деньги даже на чёрном рынке. Изготовленное из золотых и платиновых волокон, оно строго под роспись выдаётся лишь победителям межкланового чемпионата.",
       "modification": 0,
       "id": "champion",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "16000",
+      "rang_m0": "13",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -284,9 +255,6 @@
           "type": "shaft_resistance",
           "value": "20%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -296,9 +264,8 @@
       "description_ru": "Покрытие «Властелин» не существует официально. Его нет в базах данных и каталогах комплектующих для танков. Но ходят слухи, что выпущенный в единственном экземпляре покрасочный набор — не выдумка, а реальность! Некоторые даже уверяют, что лично видели зловеще-чёрный танк, вселяющий ужас в своих врагов. Но где его найти — неизвестно...",
       "modification": 0,
       "id": "vlastelin",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "22000",
+      "rang_m0": "15",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -336,9 +303,6 @@
           "type": "shaft_resistance",
           "value": "30%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -348,9 +312,8 @@
       "description_ru": "Анубис - древнее божество Египта, с головой шакала и телом человека, проводник умерших в загробный мир. Спустя долгое пребывание в загробном царстве, Анубис решил вернуться в царство живых для воплощения кары и изъятия грязных душ в царство мертвых. Его мало кто видел, но ходит легенда, что он практически бессмертный и тем кому удается его победить, выпадает счастливый билет.",
       "modification": 0,
       "id": "anubis",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "30000",
+      "rang_m0": "15",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -388,9 +351,6 @@
           "type": "shaft_resistance",
           "value": "95%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -400,9 +360,8 @@
       "description_ru": "Легендарное анимированное танковое покрытие — первое в своём роде.\n\nУльтракомпактные генераторы Тесла производят энергию, которая растекается по корпусу танка и покрывает его ритмично движущимся полем из нестабильных частиц. Завихрения этого поля создают гипнотизирующий узор.\n\nЭта уникальная краска изначально была названа «XF-245RD», однако позже была переименована в «Flow», что переводится с английского языка как «поток». Этим именем краска обязана не только своему движущемуся узору, но и сокрушительной мощи стихии воды, которую олицетворяют собой танкисты, использующие это покрытие.",
       "modification": 0,
       "id": "flow",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "12000",
+      "rang_m0": "12",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -440,9 +399,6 @@
           "type": "shaft_resistance",
           "value": "15%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -452,9 +408,8 @@
       "description_ru": "Немногие осмеливаются хотя бы приблизиться к танкам в этом покрытии. Однако те, кто найдёт в себе силы преодолеть леденящий ужас, который вселяют призрачные лица, безмолвно кричащие в бесконечной агонии, больше никогда не будут испытывать страх. Они сами станут воплощением кошмара.\n\nХодят слухи, что когда танк с этим покрытием уничтожает противника, на его корпусе становится одним кричащим лицом больше.",
       "modification": 0,
       "id": "nightmare",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -492,9 +447,6 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -504,9 +456,8 @@
       "description_ru": "Это покрытие разработано с учётом редчайших квантовых технологий, позволяющих переносить вероятностные эффекты в макромир. Первой мыслью создателей технологии было наконец провести реальный эксперимент с суперпозицией кота Шрёдингера, но сделать это им не позволили защитники животных. Поэтому результатом их работы стала эта краска. Несмотря на всю сложную математику и научные изыскания, она представляет собой всего лишь монотонное покрытие зелёного... нет, синего цве... нет, постойте, красного... да чтоб тебя, жёлтого! ААА! ФИОЛЕТОВОГО! Так, всё, хватит с меня, сами пишите это описание!",
       "modification": 0,
       "id": "spectr",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -544,21 +495,17 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Араб",
-      "name_en": "Spectrum",
+      "name_en": "Arab",
       "description_en": "This paint has been developed using the latest in quantum research technologies, which allow for probability effects to be applied to a macroworld. The first thought of the creators was to finally do the Schrodinger's cat experiment, but it was blocked by animal rights activists. So instead, they made this paint. If you don't mind all of the complex mathematics and scientific research, it's just a monochromatic paint of a green... wait, blu... wait... red color. Oh for the love of!.. Yellow! AAA! Purple! That's it, I'm done, write this description yourself.",
       "description_ru": "Это покрытие разработано с учётом редчайших квантовых технологий, позволяющих переносить вероятностные эффекты в макромир. Первой мыслью создателей технологии было наконец провести реальный эксперимент с суперпозицией кота Шрёдингера, но сделать это им не позволили защитники животных. Поэтому результатом их работы стала эта краска. Несмотря на всю сложную математику и научные изыскания, она представляет собой всего лишь монотонное покрытие зелёного... нет, синего цве... нет, постойте, красного... да чтоб тебя, жёлтого! ААА! ФИОЛЕТОВОГО! Так, всё, хватит с меня, сами пишите это описание!",
       "modification": 0,
       "id": "arab",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -596,9 +543,6 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -608,9 +552,8 @@
       "description_ru": "хакер33рус",
       "modification": 0,
       "id": "redl",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -648,9 +591,6 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -660,9 +600,8 @@
       "description_ru": "Для Gamb1kа",
       "modification": 0,
       "id": "radiance",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -700,9 +639,6 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -712,9 +648,8 @@
       "description_ru": "Для Gamb1kа",
       "modification": 0,
       "id": "plexus",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -752,9 +687,6 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -764,9 +696,8 @@
       "description_ru": "Защита от пушек:\nТвинс - 25%\nОгнемёт - 20%\n\nПодготовка к Новому году — серьёзное испытание для настоящих танкистов. Ведь весьма непросто украшать ёлку, когда у тебя лапки... То есть гусеницы! Можно и запутаться в гирляндах и мишуре. Порой танкисты настолько увлекаются, что выезжают крушить врагов, опутанные мигающими огоньками. Что, впрочем, не сказывается на их боевой эффективности.",
       "modification": 0,
       "id": "garland",
-      "special_item": true,
       "price_m0": "6000",
-      "rang_m0": "1",
+      "rang_m0": "9",
       "propertys_m0": [
         {
           "type": "fire_resistance",
@@ -776,21 +707,17 @@
           "type": "plasma_resistance",
           "value": "25%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Джинга",
       "name_en": "Ginga",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A coating in the style of Japanese battle prints: waves, whirlwinds and a touch of sakura. The enemy admires it right up until the shell lands.",
+      "description_ru": "Покрытие в стиле боевых японских гравюр: волны, вихри и немного сакуры. Противник любуется ровно до момента, когда получает снаряд.",
       "modification": 0,
       "id": "ginga",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -828,9 +755,6 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -840,9 +764,8 @@
       "description_ru": "Защита от всех пушек: 5%\n\nДанная краска создана специально для ютуберов «PTanks».",
       "modification": 0,
       "id": "virus",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "4000",
+      "rang_m0": "8",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -880,41 +803,33 @@
           "type": "shaft_resistance",
           "value": "5%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Тестер",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Tester",
+      "description_en": "An official coating for test engineers. It is not officially on sale, but the laboratory sometimes sells written-off samples.",
+      "description_ru": "Служебное покрытие испытателей. Официально в продаже его нет, но лаборатория иногда продаёт списанные образцы.",
       "modification": 0,
       "id": "tester",
-      "special_item": true,
-      "price_m0": "0",
-      "rang_m0": "1",
+      "price_m0": "500",
+      "rang_m0": "4",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Модератор",
       "name_en": "Moderator",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "An official coating for chat moderators. Ban threats sound far more convincing with it.",
+      "description_ru": "Служебное покрытие модераторов чата. С ним угроза бана звучит гораздо убедительнее.",
       "modification": 0,
       "id": "moderator",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -952,89 +867,70 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Репортёр",
       "name_en": "Reporter",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "Press coating for war correspondents. Bullets prefer not to touch it — you never know, it might film them.",
+      "description_ru": "Прессовое покрытие для военных корреспондентов. Пули его предпочитают не трогать — вдруг снимут на камеру.",
       "modification": 0,
       "id": "reporter",
-      "special_item": true,
-      "price_m0": "0",
-      "rang_m0": "1",
+      "price_m0": "500",
+      "rang_m0": "4",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Пламя",
       "name_en": "Flame",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A heat-resistant coating with a pattern of living fire. Even a Firebird feels like a colleague next to such a tank.",
+      "description_ru": "Термостойкое покрытие с узором из живого огня. Даже Огнемёт рядом с таким танком чувствует себя коллегой.",
       "modification": 0,
       "id": "flame",
-      "special_item": true,
-      "price_m0": "0",
-      "rang_m0": "1",
+      "price_m0": "2000",
+      "rang_m0": "6",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Скорость",
       "name_en": "Speed",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "An aerodynamic racing-series paint. It does not add speed, but the enemy thinks otherwise.",
+      "description_ru": "Аэродинамическая раскраска из гоночной серии. Скорости не добавляет, но противнику так не кажется.",
       "modification": 0,
       "id": "spid",
-      "special_item": true,
-      "price_m0": "0",
-      "rang_m0": "1",
+      "price_m0": "2000",
+      "rang_m0": "6",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Панк",
       "name_en": "Punk",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "Torn fabric, rivets and a daring mohawk on the turret. Discipline squads do not approve of this paint.",
+      "description_ru": "Рваная ткань, заклёпки и дерзкий ирокез на башне. Дисциплинарные взводы такую краску не жалуют.",
       "modification": 0,
       "id": "punk",
-      "special_item": true,
-      "price_m0": "0",
-      "rang_m0": "1",
+      "price_m0": "2000",
+      "rang_m0": "6",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1044,7 +940,6 @@
       "description_ru": "Защита от пушек:\nРельса - 40%\nГром - 40%\nРикошет - 40%\n\nУязвимость к пушкам:\nОгнемёт - 20%\nИзида - 25%\nФриз - 30%\n\nВ основу этого покрытия положены сложнейшие разработки в области РЭБ-технологий. Это позволило эффективно противостоять наиболее продвинутым автоматическим системам наведения большинства пушек, серьёзно повышая живучесть танка в бою. Однако, из-за плохой проницаимости брони танка, комплектация этого покрытия требует её ослабления. Это привело к небольшому снижению защищённости танки от атак ближнего боя!",
       "modification": 0,
       "id": "blink",
-      "special_item": true,
       "price_m0": "20000",
       "rang_m0": "15",
       "propertys_m0": [
@@ -1072,21 +967,17 @@
           "type": "freeze_resistance",
           "value": "-30%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Ведьма",
       "name_en": "Witch",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A coating patterned with raven feathers and moon symbols. On Halloween night nobody dares to shell a tank painted like this.",
+      "description_ru": "Покрытие с узором из вороньих перьев и лунных символов. В ночь на Хэллоуин танк с такой краской никто не берётся обстреливать.",
       "modification": 0,
       "id": "witch",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1124,9 +1015,6 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1136,7 +1024,6 @@
       "description_ru": "Защита от пушек:\nОгнемёт - 22%\nИзида - 22%\nФриз - 22%\n\nВладелец этой краски — яркий пример сдержанности и хладнокровия. Такой танкист остаётся невозмутим даже в самом жарком сражении, и никому не под силу предугадать его дальнейшие действия. Безобидная снежинка или сильнейшая вьюга? Ответ на этот вопрос зачастую приходит слишком поздно.",
       "modification": 0,
       "id": "newyear2020",
-      "special_item": true,
       "price_m0": "5000",
       "rang_m0": "8",
       "propertys_m0": [
@@ -1152,9 +1039,6 @@
           "type": "freeze_resistance",
           "value": "22%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1164,9 +1048,8 @@
       "description_ru": "Представьте, что вас затянуло в водоворот событий, тиски сжимаются, и времени на принятие решения почти не осталось. Что вы выберете — убить или любить?",
       "modification": 0,
       "id": "heartbeat",
-      "special_item": true,
       "price_m0": "6900",
-      "rang_m0": "7",
+      "rang_m0": "10",
       "propertys_m0": [
         {
           "type": "vampire_resistance",
@@ -1176,19 +1059,15 @@
           "type": "thunder_resistance",
           "value": "25%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Розовый кристалл",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Rose Quartz",
+      "description_en": "A mineral coating with a soft pink sheen. As hard as quartz and just as beautiful.",
+      "description_ru": "Минеральное покрытие с нежно-розовым отливом. Твёрдое, как кварц, и такое же красивое.",
       "modification": 0,
       "id": "rosequartz",
-      "special_item": true,
       "price_m0": "3500",
       "rang_m0": "8",
       "propertys_m0": [
@@ -1200,21 +1079,17 @@
           "type": "shaft_resistance",
           "value": "18%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Наркотик",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Drug",
+      "description_en": "A pearlescent coating with a chemical sheen, like the freshest reagent flask from laboratory No. 7.",
+      "description_ru": "Перламутровое покрытие с химическим отливом — как у колбы с самым свежим реагентом из лаборатории №7.",
       "modification": 0,
       "id": "drug",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1252,21 +1127,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Космос",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Space",
+      "description_en": "Deep black with a scattering of stars. Perfect for those who consider the battlefield an airless space.",
+      "description_ru": "Глубокий чёрный цвет со звёздной россыпью. Идеален для тех, кто считает поле боя безвоздушным пространством.",
       "modification": 0,
       "id": "space",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1304,41 +1175,33 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Дымовая завеса",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Smokescreen",
+      "description_en": "A smoky-gray paint developed for saboteurs. It does not produce a real smokescreen, but it certainly looks the part.",
+      "description_ru": "Серо-дымчатая раскраска, разработанная для диверсантов. Настоящей дымовой завесы не даёт, но выглядит убедительно.",
       "modification": 0,
       "id": "smokescreen",
-      "special_item": true,
       "price_m0": "2000",
-      "rang_m0": "8",
+      "rang_m0": "6",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Галактика",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Galaxy",
+      "description_en": "A spiral galaxy arm right on your armor. Enemies freeze in admiration — and you freeze from their accuracy.",
+      "description_ru": "Спиральный рукав галактики прямо на броне. Враги замирают от красоты, а вы — от их меткости.",
       "modification": 0,
       "id": "galaxy",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1376,21 +1239,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Яблоко",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Apple",
+      "description_en": "A juicy «ripe apple» paint. The enemy involuntarily waits for the tank to be picked from the branch.",
+      "description_ru": "Сочная раскраска «яблочный спелый». Противник невольно ждёт, когда танк начнут срывать с ветки.",
       "modification": 0,
       "id": "apple",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1428,9 +1287,6 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1440,8 +1296,7 @@
       "description_ru": "коржык",
       "modification": 0,
       "id": "matrix",
-      "special_item": true,
-      "price_m0": "1",
+      "price_m0": "3000",
       "rang_m0": "10",
       "propertys_m0": [
         {
@@ -1452,21 +1307,17 @@
           "type": "vampire_resistance",
           "value": "15%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Хэллоуин",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Halloween",
+      "description_en": "A holiday coating with pumpkins and bats. Once a year it scares the enemy more than any gun does.",
+      "description_ru": "Праздничное покрытие с тыквами и летучими мышами. Раз в год оно пугает противников серьёзнее, чем любые пушки.",
       "modification": 0,
       "id": "halloween2020",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1504,21 +1355,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Ночной город",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Night City",
+      "description_en": "Neon lights of a night megapolis on your armor. In the dark the tank glows so brightly that camouflage is pointless — but it looks great.",
+      "description_ru": "Неоновые огни ночного мегаполиса на броне. В темноте танк светится так, что маскировка не нужна, зато красиво.",
       "modification": 0,
       "id": "nightcity",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1556,29 +1403,22 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Тыквы",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Pumpkins",
+      "description_en": "An autumn harvest right on the armor. They say pumpkins from such a tank turn into a carriage full of crystals.",
+      "description_ru": "Осенний урожай прямо на броне. Говорят, тыквы с такого танка превращаются в карету, полную кристаллов.",
       "modification": 0,
       "id": "pumpkins",
-      "special_item": true,
       "price_m0": "2000",
-      "rang_m0": "8",
+      "rang_m0": "6",
       "propertys_m0": [
         {
           "type": "unknown",
           "value": ""
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1588,9 +1428,8 @@
       "description_ru": "Защита от пушек:\nРельса - 10%\nИзида - 5%\nРикошет - 15%\n\nЭта краска была выпущена в честь наступления 2021 года. Пусть её яркие и блестящие узоры принесут вам бесконечную радость и удачу.",
       "modification": 0,
       "id": "newyear2021",
-      "special_item": true,
       "price_m0": "5000",
-      "rang_m0": "1",
+      "rang_m0": "10",
       "propertys_m0": [
         {
           "type": "rail_resistance",
@@ -1604,9 +1443,6 @@
           "type": "ricochet_resistance",
           "value": "15%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
@@ -1616,9 +1452,8 @@
       "description_ru": "Защита от пушек:\nСмоки - 15%\nГром - 20%\nФриз - 20%\n\nПокрытие разрабатывалось для защиты от эффекта Огнемёта — периодическое охлаждение отлично спасало от догорания. Однако вне схватки каждые несколько секунд танк замораживался, сводя эффективность защиты к нулю.",
       "modification": 0,
       "id": "krio",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "6000",
+      "rang_m0": "10",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1632,21 +1467,17 @@
           "type": "freeze_resistance",
           "value": "20%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Вспышка",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Outburst",
+      "description_en": "Sharp contrasting lines, as if the tank discharged its energy. Looks best mid-dash towards the enemy base.",
+      "description_ru": "Резкие контрастные линии, будто танк разрядился энергией. Лучше всего смотрится в момент рывка к вражеской базе.",
       "modification": 0,
       "id": "outburst",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1684,21 +1515,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Нежные цветы",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Tender Flowers",
+      "description_en": "Wildflowers on armor. The only paint the enemy feels sorry to set on fire.",
+      "description_ru": "Полевые цветы на броне. Единственная краска, которую противнику жалко поджигать.",
       "modification": 0,
       "id": "flowers",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1736,21 +1563,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Создатель",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Creator",
+      "description_en": "An award coating for the authors of the best maps and modes. Rumor has it the names of all co-authors are woven into its pattern.",
+      "description_ru": "Наградное покрытие для авторов лучших карт и режимов. Говорят, в его узор вписаны имена всех соавторов.",
       "modification": 0,
       "id": "creator",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1788,21 +1611,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Луноход",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Moonwalker",
+      "description_en": "A silver coating in the style of lunar expeditions. Looks especially fitting on low-gravity maps.",
+      "description_ru": "Серебристое покрытие в стиле лунных экспедиций. На картах с низкой гравитацией смотрится особенно уместно.",
       "modification": 0,
       "id": "moonwalker",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1840,21 +1659,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Треугольник",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Triangles",
+      "description_en": "A geometric pattern of triangles. It hides the tank's silhouette — at least, that is what the geometers claim.",
+      "description_ru": "Геометрический узор из треугольников. Скрывает силуэт танка — по крайней мере, так утверждают геометры.",
       "modification": 0,
       "id": "triangles",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1892,21 +1707,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Гроза",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Thunderstorm",
+      "description_en": "A dark coating with lightning bolts. It charges from the atmosphere of battle and thunders together with the Thunder gun.",
+      "description_ru": "Тёмное покрытие с молниями. Заряжается от атмосферы боя, а громыхает вместе с Громом.",
       "modification": 0,
       "id": "thunderstorm",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1944,21 +1755,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "Древние руны",
-      "name_en": "null",
-      "description_en": "null",
-      "description_ru": "null",
+      "name_en": "Ancient Runes",
+      "description_en": "A coating with animated runes of the ancients. Scholars argue about their meaning, tankers simply enjoy it.",
+      "description_ru": "Покрытие с анимированными рунами древних. Учёные спорят, что они означают, танкисты — просто радуются.",
       "modification": 0,
       "id": "ancient_runes",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -1996,21 +1803,17 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     },
     {
       "name_ru": "IDDQD",
       "name_en": "IDDQD",
-      "description_en": "null",
-      "description_ru": "null",
+      "description_en": "A cheat-code paint in the literal sense: a pattern straight from the classic shooter. God mode not included.",
+      "description_ru": "Читерская краска в прямом смысле: узор как из классического шутера. Богорежим не прилагается.",
       "modification": 0,
       "id": "iddqd",
-      "special_item": true,
-      "price_m0": "1",
-      "rang_m0": "1",
+      "price_m0": "8000",
+      "rang_m0": "11",
       "propertys_m0": [
         {
           "type": "mech_resistance",
@@ -2048,9 +1851,6 @@
           "type": "shaft_resistance",
           "value": "10%"
         }
-      ],
-      "groups": [
-        "admin"
       ]
     }
   ]

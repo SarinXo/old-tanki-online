@@ -11,9 +11,11 @@ import org.jboss.netty.channel.Channel;
 import org.jboss.netty.channel.ChannelHandlerContext;
 
 import java.io.IOException;
+import java.util.regex.Pattern;
 
 public class ProtocolTransfer {
     private static final String SPLITTER_CMDS = "end~";
+    private static final Pattern SPLITTER_PATTERN = Pattern.compile("end~", Pattern.LITERAL);
     private StringBuffer inputRequest;
     private StringBuffer badRequest = new StringBuffer();
     public LobbyManager lobby;
@@ -97,7 +99,7 @@ public class ProtocolTransfer {
     }
 
     private String[] parseCryptRequests() {
-        return this.inputRequest.toString().split("end~");
+        return SPLITTER_PATTERN.split(this.inputRequest.toString());
     }
 
     private String decrypt(String request, int key) {

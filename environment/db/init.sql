@@ -35,28 +35,6 @@ CREATE TABLE IF NOT EXISTS `black_ips` (
   UNIQUE KEY `idblack_ips` (`idblack_ips`)
 ) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=latin1;
 
--- --------------------------------------------------------
-
---
--- Структура таблицы `payment`
---
-
-DROP TABLE IF EXISTS `payment`;
-CREATE TABLE IF NOT EXISTS `payment` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `date` datetime NOT NULL,
-  `id_payment` bigint(20) NOT NULL,
-  `nickname` varchar(255) NOT NULL,
-  `status` tinyint(4) NOT NULL,
-  `summ` int(11) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `id` (`id`),
-  UNIQUE KEY `date` (`date`),
-  UNIQUE KEY `id_payment` (`id_payment`),
-  UNIQUE KEY `nickname` (`nickname`),
-  UNIQUE KEY `status` (`status`),
-  UNIQUE KEY `summ` (`summ`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 
 --
 -- Table structure for table `garages`
@@ -112,39 +90,6 @@ CREATE TABLE IF NOT EXISTS `logs` (
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=1 DEFAULT CHARSET=latin1;
 
--- --------------------------------------------------------
-
---
--- Новости хранятся в src/main/resources/data/json/news.json
--- и не создаются в БД отдельной таблицей.
---
-
--- Структура таблицы `users_viewed_news_info`
---
-
-CREATE TABLE `users_viewed_news_info` (
-  `id` bigint(20) NOT NULL,
-  `viewed_ids` varchar(255) NOT NULL,
-  `nickname` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
-
--- --------------------------------------------------------
---
--- Table structure for table `users`
---
-
---
--- Индексы таблицы `users_viewed_news_info`
---
-ALTER TABLE `users_viewed_news_info`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `id` (`id`);
-
---
--- AUTO_INCREMENT для таблицы `users_viewed_news_info`
---
-ALTER TABLE `users_viewed_news_info`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 COMMIT;
 
 DROP TABLE IF EXISTS `users`;

@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import javax.xml.bind.JAXBException;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.json.simple.JSONArray;
@@ -33,9 +33,13 @@ public class MapsLoader {
     public static HashMap<String, Map> maps = new HashMap();
     private static ArrayList<IMapConfigItem> configItems = new ArrayList();
     private static Parser parser;
+    // Ленивый парсинг: на старте читаем только метаданные (178 XML / 210 МБ не парсим),
+    // тяжёлый JAXB-парсинг карты выполняется один раз при первом создании боя на ней.
+    private static final Object PARSE_LOCK = new Object();
+    private static final HashSet<String> parsedMaps = new HashSet<String>();
 
     public static void initFactoryMaps() {
-        Logger.log("Maps Loader Factory inited. Loading maps...");
+        Logger.log("Maps Loader Factory inited. Loading maps metadata...");
         try {
             parser = new Parser();
         } catch (JAXBException var1) {
@@ -70,121 +74,134 @@ public class MapsLoader {
                 }
                 configItems.add(__item);
             }
-            MapsLoader.parseMaps();
+            MapsLoader.createMapsWithMetadata();
         } catch (IOException | ParseException var19) {
             var19.printStackTrace();
         }
     }
 
-    private static void parseMaps() {
-        File[] maps;
-        File[] var4 = maps = new File(ResourceUtils.data("maps")).listFiles();
-        int var3 = maps.length;
-        for (int var2 = 0; var2 < var3; ++var2) {
-            File file = var4[var2];
-            if (file.isDirectory() || !file.getName().endsWith(".xml")) continue;
-            MapsLoader.parse(file);
+    // Метаданные + md5 — дёшево. Тяжёлый JAXB-парсинг отложен до первого боя на карте.
+    private static void createMapsWithMetadata() {
+        File mapsDir = new File(ResourceUtils.data("maps"));
+        for (IMapConfigItem temp : configItems) {
+            File file = new File(mapsDir, temp.id + ".xml");
+            if (!file.exists()) continue;
+            Map map = new Map();
+            map.name = temp.name;
+            map.id = temp.id;
+            map.skyboxId = temp.skyboxId;
+            map.minRank = temp.minRank;
+            map.maxRank = temp.maxRank;
+            map.maxPlayers = temp.maxPlayers;
+            map.tdm = temp.tdm;
+            map.ctf = temp.ctf;
+            map.mapTheme = temp.ambientSoundId != null && temp.gameMode != null ? MapThemeFactory.getMapTheme(temp.ambientSoundId, temp.gameMode) : MapThemeFactory.getDefaultMapTheme();
+            map.themeId = temp.themeName;
+            try {
+                map.md5Hash = DigestUtils.md5Hex(new FileInputStream(file));
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+            maps.put(map.id, map);
         }
-        Logger.log("Loaded all maps!\n");
+        Logger.log("Loaded maps metadata: " + maps.size() + " maps (XML parsed lazily on first use)");
     }
 
-    private static void parse(final File file) {
-        Logger.log("Loading " + file.getName() + "...");
-        final IMapConfigItem temp = MapsLoader.getMapItem(file.getName().substring(0, file.getName().length() - 4));
-        if (temp != null) {
-            Map map = null;
-            try {
-                map = new Map(){
-                    {
-                        this.name = temp.name;
-                        this.id = temp.id;
-                        this.skyboxId = temp.skyboxId;
-                        this.minRank = temp.minRank;
-                        this.maxRank = temp.maxRank;
-                        this.maxPlayers = temp.maxPlayers;
-                        this.tdm = temp.tdm;
-                        this.ctf = temp.ctf;
-                        this.md5Hash = DigestUtils.md5Hex(new FileInputStream(file));
-                        this.mapTheme = temp.ambientSoundId != null && temp.gameMode != null ? MapThemeFactory.getMapTheme(temp.ambientSoundId, temp.gameMode) : MapThemeFactory.getDefaultMapTheme();
-                        this.themeId = temp.themeName;
+    // Точка входа: вместо MapsLoader.maps.get(id) — MapsLoader.getMap(id)
+    public static Map getMap(String id) {
+        Map map = maps.get(id);
+        if (map == null) {
+            return null;
+        }
+        MapsLoader.ensureParsed(map);
+        return map;
+    }
+
+    private static void ensureParsed(Map map) {
+        if (parsedMaps.contains(map.id)) {
+            return;
+        }
+        synchronized (PARSE_LOCK) {
+            if (parsedMaps.contains(map.id)) {
+                return;
+            }
+            File file = new File(new File(ResourceUtils.data("maps")), map.id + ".xml");
+            if (!file.exists()) {
+                Logger.log("Map XML not found for " + map.id);
+                parsedMaps.add(map.id);
+                return;
+            }
+            MapsLoader.parseInto(map, file);
+            parsedMaps.add(map.id);
+        }
+    }
+
+    private static void parseInto(Map map, File file) {
+        Logger.log("Parsing map " + file.getName() + "...");
+        gtanks.battles.maps.parser.map.Map parsedMap = null;
+        try {
+            parsedMap = parser.parseMap(file);
+        } catch (JAXBException e) {
+            e.printStackTrace();
+            return;
+        }
+        for (SpawnPosition sp : parsedMap.getSpawnPositions()) {
+            if (sp.getSpawnPositionType() == SpawnPositionType.NONE) {
+                map.spawnPositonsDM.add(sp.getVector3());
+            }
+            if (sp.getSpawnPositionType() == SpawnPositionType.RED) {
+                map.spawnPositonsRed.add(sp.getVector3());
+            }
+            if (sp.getSpawnPositionType() != SpawnPositionType.BLUE) continue;
+            map.spawnPositonsBlue.add(sp.getVector3());
+        }
+        if (parsedMap.getBonusesRegion() != null) {
+            for (BonusRegion br : parsedMap.getBonusesRegion()) {
+                for (BonusType type : br.getType()) {
+                    if (type == BonusType.CRYSTALL) {
+                        map.crystallsRegions.add(br.toServerBonusRegion());
+                        continue;
                     }
-                };
-            } catch (IOException var9) {
-                var9.printStackTrace();
-            }
-            gtanks.battles.maps.parser.map.Map parsedMap = null;
-            try {
-                parsedMap = parser.parseMap(file);
-            } catch (JAXBException var8) {
-                var8.printStackTrace();
-            }
-            for (SpawnPosition sp : parsedMap.getSpawnPositions()) {
-                if (sp.getSpawnPositionType() == SpawnPositionType.NONE) {
-                    map.spawnPositonsDM.add(sp.getVector3());
-                }
-                if (sp.getSpawnPositionType() == SpawnPositionType.RED) {
-                    map.spawnPositonsRed.add(sp.getVector3());
-                }
-                if (sp.getSpawnPositionType() != SpawnPositionType.BLUE) continue;
-                map.spawnPositonsBlue.add(sp.getVector3());
-            }
-            if (parsedMap.getBonusesRegion() != null) {
-                for (BonusRegion br : parsedMap.getBonusesRegion()) {
-                    for (BonusType type : br.getType()) {
-                        if (type == BonusType.CRYSTALL) {
-                            map.crystallsRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type == BonusType.CRYSTALL_100) {
-                            map.goldsRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type == BonusType.CRYSTALL) {
-                            map.crystallsRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type == BonusType.ARMOR) {
-                            map.armorsRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type == BonusType.DAMAGE) {
-                            map.damagesRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type == BonusType.HEAL) {
-                            map.healthsRegions.add(br.toServerBonusRegion());
-                            continue;
-                        }
-                        if (type != BonusType.NITRO) continue;
+                    if (type == BonusType.CRYSTALL_100) {
+                        map.goldsRegions.add(br.toServerBonusRegion());
+                        continue;
+                    }
+                    if (type == BonusType.ARMOR) {
+                        map.armorsRegions.add(br.toServerBonusRegion());
+                        continue;
+                    }
+                    if (type == BonusType.DAMAGE) {
+                        map.damagesRegions.add(br.toServerBonusRegion());
+                        continue;
+                    }
+                    if (type == BonusType.HEAL) {
+                        map.healthsRegions.add(br.toServerBonusRegion());
+                        continue;
+                    }
+                    if (type == BonusType.NITRO) {
                         map.nitrosRegions.add(br.toServerBonusRegion());
                     }
                 }
             }
-            map.flagBluePosition = parsedMap.getPositionBlueFlag() != null ? parsedMap.getPositionBlueFlag().toVector3() : null;
-            Vector3 vector3 = map.flagRedPosition = parsedMap.getPositionRedFlag() != null ? parsedMap.getPositionRedFlag().toVector3() : null;
-            if (map.flagBluePosition != null) {
-                Vector3 var10000 = map.flagBluePosition;
-                var10000.z += 50.0f;
-                var10000 = map.flagRedPosition;
-                var10000.z += 50.0f;
-            }
-            if (parsedMap.getPoints() != null) {
-                map.domKeypoints = parsedMap.getDOMKeypoints();
-            }
-            maps.put(map.id, map);
+        }
+        map.flagBluePosition = parsedMap.getPositionBlueFlag() != null ? parsedMap.getPositionBlueFlag().toVector3() : null;
+        Vector3 vector3 = map.flagRedPosition = parsedMap.getPositionRedFlag() != null ? parsedMap.getPositionRedFlag().toVector3() : null;
+        if (map.flagBluePosition != null) {
+            Vector3 var10000 = map.flagBluePosition;
+            var10000.z += 50.0f;
+            var10000 = map.flagRedPosition;
+            var10000.z += 50.0f;
+        }
+        if (parsedMap.getPoints() != null) {
+            map.domKeypoints = parsedMap.getDOMKeypoints();
         }
     }
 
     private static IMapConfigItem getMapItem(String id) {
-        IMapConfigItem item;
-        Iterator<IMapConfigItem> var2 = configItems.iterator();
-        do {
-            if (!var2.hasNext()) {
-                return null;
-            }
-            item = var2.next();
-        } while (!item.id.equals(id));
-        return item;
+        for (IMapConfigItem item : configItems) {
+            if (!item.id.equals(id)) continue;
+            return item;
+        }
+        return null;
     }
 }
-

@@ -1032,6 +1032,102 @@
           "value": "45%"
         }
       ]
+    },
+    {
+      "name_ru": "Конфетный чемодан",
+      "name_en": "Candy Case",
+      "description_en": "A limited holiday coating with candy stripes and a chocolate-caramel aftertaste. The enemy hesitates for a precious second: to shoot it or to unwrap it.",
+      "description_ru": "Праздничное покрытие с карамельными полосами и шоколадно-конфетным ароматом. Противник секунду колеблется: расстрелять или развернуть.",
+      "modification": 0,
+      "id": "candycase",
+      "price_m0": "3000",
+      "rang_m0": "8",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name_ru": "Евро-2012",
+      "name_en": "Euro 2012",
+      "description_en": "A football coating released for the European championship. A great pass across the battlefield is guaranteed — only the goal is you.",
+      "description_ru": "Футбольное покрытие, выпущенное к чемпионату Европы. Отличный пас по полю боя гарантирован, вот только ворота — это вы.",
+      "modification": 0,
+      "id": "euro2012",
+      "price_m0": "2000",
+      "rang_m0": "7",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name_ru": "Блю-рей",
+      "name_en": "Blue-ray",
+      "description_en": "A high-tech coating with a blue-crystal pattern. It glints in the sun, hinting that you are up against not just a tank, but high style.",
+      "description_ru": "Технологичное покрытие с сине-кристальным узором. Бликует на солнце и намекает, что против вас играет не только танк, но и высокий стиль.",
+      "modification": 0,
+      "id": "blueray",
+      "price_m0": "5000",
+      "rang_m0": "9",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name_ru": "Дима",
+      "name_en": "Dima",
+      "description_en": "A legendary made-to-order photo paint. An unknown artist covered tanks with portraits of their owners. It gathers rumors — and dust.",
+      "description_ru": "Легендарная краска «с фото на заказ». Неизвестный художник покрывал танки портретами их владельцев. Обрастает слухами — и пылью.",
+      "modification": 0,
+      "id": "dima",
+      "price_m0": "1000",
+      "rang_m0": "5",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name_ru": "Вечность",
+      "name_en": "Eternity",
+      "description_en": "A black coating with skulls and red roses. For those who want the enemy to remember the encounter for a long time — preferably with aesthetic pleasure.",
+      "description_ru": "Чёрное покрытие с черепами и красными розами. Для тех, кто хочет, чтобы враг запомнил встречу надолго — желательно с эстетическим удовольствием.",
+      "modification": 0,
+      "id": "eternity",
+      "price_m0": "5000",
+      "rang_m0": "9",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name_ru": "Феникс",
+      "name_en": "Phoenix",
+      "description_en": "A fiery orange coating with a bird rising from the ashes. Burning in battle with this paint is simply indecent.",
+      "description_ru": "Огненно-оранжевое покрытие с птицей, восстающей из пепла. Сгореть в бою с такой краской просто неприлично.",
+      "modification": 0,
+      "id": "phenix",
+      "price_m0": "7000",
+      "rang_m0": "10",
+      "propertys_m0": [
+        {
+          "type": "unknown",
+          "value": ""
+        }
+      ]
     }
   ]
 }

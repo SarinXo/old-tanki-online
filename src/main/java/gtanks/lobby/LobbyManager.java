@@ -20,9 +20,7 @@ import gtanks.main.params.OnlineStats;
 import gtanks.network.listeners.DisconnectListener;
 import gtanks.services.*;
 import gtanks.services.annotations.ServicesInject;
-import gtanks.services.email.EmailHandler;
 import gtanks.system.dailybonus.DailyBonusService;
-import gtanks.services.NewsService;
 import gtanks.users.TypeUser;
 import gtanks.users.User;
 import gtanks.users.garage.GarageItemsLoader;
@@ -50,19 +48,18 @@ public class LobbyManager {
     private static final ChatModel chatLobby = ChatModel.getInstance();
     @ServicesInject(target=DailyBonusService.class)
     private static final DailyBonusService dailyBonusService = DailyBonusService.instance();
-    @ServicesInject(target=NewsService.class)
-    private static final NewsService newsService = NewsService.instance();
     @ServicesInject(target=AutoEntryServices.class)
     private final AutoEntryServices autoEntryServices = AutoEntryServices.instance();
     @ServicesInject(target=GiftsServices.class)
     private static final GiftsServices giftsService = GiftsServices.instance();
-    @ServicesInject(target=EmailHandler.class)
-    private static final EmailHandler emailHandler = EmailHandler.getInstance();
     private AntiFloodHandler chatFloodController;
     public DisconnectListener disconnectListener;
     public long timer;
     PacketLimiterService packetLimitService = new PacketLimiterService();
     private final PacketDelayService packetDelayService = new PacketDelayService();
+    // Ленивый flush: флаги вместо записи в БД на каждое изменение
+    private volatile boolean userDirty;
+    private volatile boolean garageDirty;
 
     public LobbyManager(ProtocolTransfer networker, User localUser) {
         this.networker = networker;
@@ -103,8 +100,7 @@ public class LobbyManager {
                     if (cmd.args[0].equals("try_mount_item")) {
                         if (this.localUser.getGarage().mountItem(cmd.args[1])) {
                             this.send(Type.GARAGE, "mount_item", cmd.args[1]);
-                            this.localUser.getGarage().parseJSONData();
-                            database.update(this.localUser.getGarage());
+                            this.markGarageDirty();
                         } else {
                             this.send(Type.GARAGE, "try_mount_item_NO");
                         }
@@ -125,8 +121,6 @@ public class LobbyManager {
                     break;
                 }
                 case LOBBY: {
-                    String verificationKey;
-                    String userEmail;
                     if (cmd.args[0].equals("get_hall_of_fame_data")) {
                         this.localUser.setUserLocation(UserLocation.HALL_OF_FAME);
                         this.initHallOfFameData();
@@ -177,8 +171,6 @@ public class LobbyManager {
                     if (cmd.args[0].equals("user_inited")) {
                         dailyBonusService.userInited(this);
                         dailyBonusService.userLoaded(this);
-                        newsService.userInited(this);
-                        newsService.userLoaded(this);
                         if (this.localUser.getFirstPurchase()) {
                             this.send(Type.LOBBY, "show_achievements;{\"ids\":[0,1]}");
                         } else {
@@ -200,47 +192,6 @@ public class LobbyManager {
                         this.sendTableMessage("\u0412\u0430\u0448 \u043f\u0430\u0440\u043e\u043b\u044c \u0438\u0437\u043c\u0435\u043d\u0451\u043d");
                         database.update(this.localUser);
                     }
-                    if (cmd.args[0].equals("update_profile")) {
-                        userEmail = cmd.args[1];
-                        LobbyManager.emailHandler.VerificationKey = verificationKey = emailHandler.generateKey();
-                        LobbyManager.emailHandler.toEmail = userEmail;
-                        emailHandler.sendEmailAsync(userEmail, verificationKey, this.localUser.getNickname());
-                    }
-                    if (cmd.args[0].equals("generate_key_email")) {
-                        userEmail = this.localUser.getEmail();
-                        LobbyManager.emailHandler.VerificationKey = verificationKey = emailHandler.generateKey();
-                        LobbyManager.emailHandler.toEmail = userEmail;
-                        emailHandler.sendEmailAsync(userEmail, verificationKey, this.localUser.getNickname());
-                    }
-                    if (cmd.args[0].equals("confirm_email_code_recovery")) {
-                        if (cmd.args[1].equals(LobbyManager.emailHandler.VerificationKey)) {
-                            this.send(Type.LOBBY, "open_recovery_window");
-                        } else {
-                            this.sendTableMessage("\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043a\u043b\u044e\u0447 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f.");
-                        }
-                    }
-                    if (cmd.args[0].equals("change_pass_email")) {
-                        Logger.debug("User " + this.localUser.getNickname() + " has been channed password by email: " + cmd.args[1]);
-                        this.localUser.setPassword(cmd.args[1]);
-                        if (cmd.args.length > 2 && !cmd.args[2].trim().isEmpty()) {
-                            this.localUser.setEmail(cmd.args[2].trim());
-                        }
-                        this.sendTableMessage("\u0412\u0430\u0448 \u043f\u0430\u0440\u043e\u043b\u044c \u0438\u0437\u043c\u0435\u043d\u0451\u043d");
-                        database.update(this.localUser);
-                    }
-                    if (!cmd.args[0].equals("confirm_email_code")) break;
-                    boolean emailExists = database.checkIfEmailExists(LobbyManager.emailHandler.toEmail);
-                    if (cmd.args[1].equals(LobbyManager.emailHandler.VerificationKey) && !emailExists && this.localUser.getEmail() == null) {
-                        Logger.debug("User " + this.localUser.getNickname() + " confirmed email successfully: " + LobbyManager.emailHandler.toEmail + " Verification Key from Command: " + cmd.args[1]);
-                        this.addCrystall(5);
-                        this.send(Type.LOBBY, "complete_achievement;1");
-                        this.localUser.setEmail(LobbyManager.emailHandler.toEmail);
-                        this.sendTableMessage("\u0412\u0430\u0448\u0430 \u043f\u043e\u0447\u0442\u0430 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u0430.");
-                        database.update(this.localUser);
-                        break;
-                    }
-                    this.sendTableMessage("\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u043a\u043b\u044e\u0447 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u044f.");
-                    break;
                 }
                 case BATTLE: {
                     if (this.battle != null) {
@@ -327,7 +278,7 @@ public class LobbyManager {
         battle.isPrivate = (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
-        battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
+        battle.map = MapsLoader.getMap((String)parser.get("mapId"));
         battle.maxPeople = (int)((Long)parser.get("numPlayers")).longValue();
         battle.numFlags = (int)((Long)parser.get("numPointsScore")).longValue();
         battle.minRank = (int)((Long)parser.get("minRang")).longValue();
@@ -414,7 +365,7 @@ public class LobbyManager {
         battle.isPrivate = (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
-        battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
+        battle.map = MapsLoader.getMap((String)parser.get("mapId"));
         battle.maxPeople = (int)((Long)parser.get("numPlayers")).longValue();
         battle.numFlags = (int)((Long)parser.get("numFlags")).longValue();
         battle.minRank = (int)((Long)parser.get("minRang")).longValue();
@@ -501,7 +452,7 @@ public class LobbyManager {
         battle.isPrivate = (Boolean)parser.get("privateBattle");
         battle.friendlyFire = (Boolean)parser.get("frielndyFire");
         battle.name = (String)parser.get("gameName");
-        battle.map = MapsLoader.maps.get((String)parser.get("mapId"));
+        battle.map = MapsLoader.getMap((String)parser.get("mapId"));
         battle.maxPeople = (int)((Long)parser.get("numPlayers")).longValue();
         battle.numKills = (int)((Long)parser.get("numKills")).longValue();
         battle.minRank = (int)((Long)parser.get("minRang")).longValue();
@@ -683,7 +634,7 @@ public class LobbyManager {
             return;
         }
         BattleInfo battle = new BattleInfo();
-        Map map = MapsLoader.maps.get(mapId);
+        Map map = MapsLoader.getMap(mapId);
         if (maxRang < minRang) {
             maxRang = minRang;
         }
@@ -716,7 +667,7 @@ public class LobbyManager {
             return;
         }
         battle.name = gameName;
-        battle.map = MapsLoader.maps.get(mapId);
+        battle.map = MapsLoader.getMap(mapId);
         battle.time = time;
         battle.numKills = kills;
         battle.maxPeople = maxPlayers;
@@ -767,8 +718,7 @@ public class LobbyManager {
             if (this.localUser.getGarage().updateItem(id)) {
                 this.send(Type.GARAGE, "update_item", id);
                 this.addCrystall(-item.modifications[modificationID + 1].price);
-                this.localUser.getGarage().parseJSONData();
-                database.update(this.localUser.getGarage());
+                this.markGarageDirty();
                 if (this.localUser.getFirstPurchase()) {
                     this.localUser.setFirstPurchase(false);
                     this.addCrystall(5);
@@ -809,13 +759,12 @@ public class LobbyManager {
             if ((fromUser = this.localUser.getGarage().buyItem(itemId, count, this.localUser.getType())) != null) {
                 this.send(Type.GARAGE, "buy_item", StringUtils.concatStrings(item.id, "_m", String.valueOf(item.modificationIndex)), JSONUtils.parseItemInfo(fromUser));
                 this.addCrystall(-price);
+                this.markGarageDirty();
                 if (count > 1) {
                     Logger.log("User " + this.localUser.getNickname() + " Bought supply " + item.id + "(count: " + count + " price: " + item.price * count + " crystals)");
                 } else {
                     Logger.log("User " + this.localUser.getNickname() + " Bought item " + itemId + " price: " + item.price);
                 }
-                this.localUser.getGarage().parseJSONData();
-                database.update(this.localUser.getGarage());
                 if (this.localUser.getFirstPurchase()) {
                     this.localUser.setFirstPurchase(false);
                     this.addCrystall(5);
@@ -835,18 +784,48 @@ public class LobbyManager {
     public synchronized void addCrystall(int value) {
         this.localUser.addCrystall(value);
         this.send(Type.LOBBY, "add_crystall", String.valueOf(this.localUser.getCrystall()));
-        database.update(this.localUser);
+        this.userDirty = true;
     }
 
     public synchronized void dummyAddCrystall(int value) {
         this.localUser.addCrystall(value);
-        database.update(this.localUser);
+        this.userDirty = true;
     }
 
     public void crystallToZero() {
         this.localUser.setCrystall(0);
         this.send(Type.LOBBY, "add_crystall", String.valueOf(this.localUser.getCrystall()));
-        database.update(this.localUser);
+        this.userDirty = true;
+    }
+
+    // Ленивое сохранение: изменения пользователя/гаража копятся в памяти
+    // и сбрасываются в БД пачкой (периодический flush / выход из игры).
+    public void markUserDirty() {
+        this.userDirty = true;
+    }
+
+    public void markGarageDirty() {
+        this.garageDirty = true;
+    }
+
+    public synchronized void flushIfDirty() {
+        if (this.userDirty) {
+            this.userDirty = false;
+            this.database.update(this.localUser);
+        }
+        if (this.garageDirty) {
+            this.garageDirty = false;
+            this.localUser.getGarage().parseJSONData();
+            this.database.update(this.localUser.getGarage());
+        }
+    }
+
+    public synchronized void flushOnDisconnect() {
+        this.localUser.getGarage().parseJSONData();
+        this.database.update(this.localUser.getGarage());
+        this.database.update(this.localUser);
+        this.userDirty = false;
+        this.garageDirty = false;
     }
 
     private boolean stringToBoolean(String src) {
@@ -854,6 +833,7 @@ public class LobbyManager {
     }
 
     public void onDisconnect() {
+        this.flushOnDisconnect();
         database.uncache(this.localUser.getNickname());
         lobbysServices.removeLobby(this);
         OnlineStats.removeOnline();

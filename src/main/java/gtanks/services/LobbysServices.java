@@ -11,7 +11,9 @@ import gtanks.users.locations.UserLocation;
 
 public class LobbysServices {
     private static final LobbysServices instance = new LobbysServices();
+    private static final long DIRTY_FLUSH_INTERVAL_MS = 30000L;
     public FastHashMap<String, LobbyManager> lobbys = new FastHashMap();
+    private volatile boolean dirtyFlusherStarted;
 
     public static LobbysServices getInstance() {
         return instance;
@@ -22,6 +24,41 @@ public class LobbysServices {
 
     public void addLobby(LobbyManager lobby) {
         this.lobbys.put(lobby.getLocalUser().getNickname(), lobby);
+        this.startDirtyFlusher();
+    }
+
+    // Ленивый flush: раз в 30 сек сбрасываем в БД изменения онлайновых игроков
+    private synchronized void startDirtyFlusher() {
+        if (this.dirtyFlusherStarted) {
+            return;
+        }
+        this.dirtyFlusherStarted = true;
+        Thread flusher = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(DIRTY_FLUSH_INTERVAL_MS);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                for (LobbyManager lobby : this.lobbys.values()) {
+                    try {
+                        lobby.flushIfDirty();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }, "Lobby DB flusher");
+        flusher.setDaemon(true);
+        flusher.start();
+    }
+
+    public void flushAll() {
+        for (LobbyManager lobby : this.lobbys.values()) {
+            try {
+                lobby.flushOnDisconnect();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public void removeLobby(LobbyManager lobby) {
@@ -33,13 +70,7 @@ public class LobbysServices {
     }
 
     public LobbyManager getLobbyByNick(String nick) {
-        LobbyManager lobbyManager = null;
-        for (LobbyManager lobby : this.lobbys) {
-            if (!lobby.getLocalUser().getNickname().equals(nick)) continue;
-            lobbyManager = lobby;
-            break;
-        }
-        return lobbyManager;
+        return this.lobbys.get(nick);
     }
 
     public void sendCommandToAllUsers(Type type, UserLocation onlyFor, String ... args) {

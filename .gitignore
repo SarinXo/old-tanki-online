@@ -3,3 +3,6 @@ target
 tanki-online-old.iml
 server.out.log
 server.err.log
+server.log
+dependency-reduced-pom.xml
+

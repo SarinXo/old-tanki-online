@@ -255,7 +255,7 @@ implements Destroyable {
             this.calculatePrizes();
             this.bfModel.battleFinish();
             this.bfModel.sendToAllPlayers(Type.BATTLE, "battle_finish", JSONUtils.parseFishishBattle(this.bfModel.players, 10000));
-            this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, e -> {
+            this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, () -> {
                 this.bfModel.battleRestart();
                 this.battleEnded = false;
             }, TimeType.MS, 10000L);
@@ -290,8 +290,7 @@ implements Destroyable {
     }
 
     public void addFund(double value) {
-        // Фонд боя растёт в 10 раз быстрее (было * 2.0)
-        this.battleFund += value * 20.0;
+        this.battleFund += value * 2.0;
         this.bfModel.sendToAllPlayers(Type.BATTLE, "change_fund", String.valueOf((int)this.battleFund));
         this.bfModel.bonusesSpawnService.updatedFund();
     }

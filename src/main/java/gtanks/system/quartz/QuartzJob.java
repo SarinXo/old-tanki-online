@@ -3,9 +3,6 @@
  */
 package gtanks.system.quartz;
 
-import org.quartz.JobExecutionContext;
-
 public interface QuartzJob {
-    public void run(JobExecutionContext var1);
+    public void run();
 }
-

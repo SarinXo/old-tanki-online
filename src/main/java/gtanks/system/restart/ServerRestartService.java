@@ -30,15 +30,17 @@ public class ServerRestartService {
     private static final NettyService nettyServices = NettyService.inject();
 
     public void restart() {
+        // Сохраняем прогресс всех онлайновых игроков до перезапуска
+        lobbysServices.flushAll();
         lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.ALL, "server_halt");
-        quartzService.addJob("ServerRestartJob", "Systems Jobs", e -> {
+        quartzService.addJob("ServerRestartJob", "Systems Jobs", () -> {
             TankRespawnScheduler.dispose();
             for (BattleInfo battle : BattlesList.getList()) {
                 BattlefieldModel model = battle.model;
                 if (model == null) continue;
                 model.tanksKillModel.restartBattle(false);
             }
-            quartzService.addJob("ServerRestartJob: Destroy", "Systems Jobs", e_ -> {
+            quartzService.addJob("ServerRestartJob: Destroy", "Systems Jobs", () -> {
                 nettyServices.destroy();
                 Logger.log("Server can be shutdowning!");
                 this.disableSystemOutput();

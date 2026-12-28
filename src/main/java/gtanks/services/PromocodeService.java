@@ -3,8 +3,6 @@
  */
 package gtanks.services;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import gtanks.commands.Type;
 import gtanks.lobby.LobbyManager;
 import gtanks.logger.Logger;
@@ -93,9 +91,7 @@ public class PromocodeService {
 
     private void savePromoCodes() {
         try (FileWriter file = new FileWriter(PROMO_CODES_FILE);){
-            Gson gson = new GsonBuilder().setPrettyPrinting().create();
-            String formattedJson = gson.toJson(this.promoCodes);
-            file.write(formattedJson);
+            file.write(this.promoCodes.toJSONString());
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -145,8 +141,7 @@ public class PromocodeService {
                 bonusItem.count = (int)((long)bonusItem.count + count);
             }
         }
-        lobby.getLocalUser().getGarage().parseJSONData();
-        this.database.update(lobby.getLocalUser().getGarage());
+        lobby.markGarageDirty();
     }
 
     public void sendTableMessage(LobbyManager lobby, String msg) {
