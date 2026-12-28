@@ -1,28 +1,31 @@
 package gtanks.logger;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import org.apache.log4j.Level;
 
 public class Logger {
+    private static final org.apache.log4j.Logger LOG = org.apache.log4j.Logger.getLogger("gtanks");
+
     public static void log(String msg) {
-        Logger.log(Type.INFO, msg);
+        log(Type.INFO, msg);
     }
 
     public static void log(Type type, String msg) {
-        Log tempLog = new Log(type, msg);
-        System.out.println("[" + Logger.getCurrentTimeStamp() + "] " + String.valueOf(tempLog));
+        LOG.log(toLevel(type), msg);
     }
 
     public static void debug(String msg) {
-        Logger.debug(Type.INFO, msg);
+        debug(Type.INFO, msg);
     }
 
     public static void debug(Type type, String msg) {
-        Log tempLog = new Log(type, msg);
-        System.out.println("[" + Logger.getCurrentTimeStamp() + "] " + String.valueOf(tempLog));
+        LOG.log(toLevel(type), msg);
     }
 
-    private static String getCurrentTimeStamp() {
-        return DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.S").format(LocalDateTime.now());
+    private static Level toLevel(Type type) {
+        switch (type) {
+            case ERROR: return Level.ERROR;
+            case WARNING: return Level.WARN;
+            default: return Level.INFO;
+        }
     }
 }

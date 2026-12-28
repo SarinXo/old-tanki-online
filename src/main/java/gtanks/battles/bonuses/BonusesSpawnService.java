@@ -151,9 +151,8 @@ implements Runnable {
 
     private Vector3 getRandomSpawnPostiton(BonusRegion region) {
         Vector3 f = new Vector3(0.0f, 0.0f, 0.0f);
-        Random rand = new Random();
-        f.x = region.min.x + (region.max.x - region.min.x) * rand.nextFloat();
-        f.y = region.min.y + (region.max.y - region.min.y) * rand.nextFloat();
+        f.x = region.min.x + (region.max.x - region.min.x) * this.random.nextFloat();
+        f.y = region.min.y + (region.max.y - region.min.y) * this.random.nextFloat();
         f.z = region.max.z;
         return f;
     }

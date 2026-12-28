@@ -33,13 +33,7 @@ public class LobbysServices {
     }
 
     public LobbyManager getLobbyByNick(String nick) {
-        LobbyManager lobbyManager = null;
-        for (LobbyManager lobby : this.lobbys) {
-            if (!lobby.getLocalUser().getNickname().equals(nick)) continue;
-            lobbyManager = lobby;
-            break;
-        }
-        return lobbyManager;
+        return this.lobbys.get(nick);
     }
 
     public void sendCommandToAllUsers(Type type, UserLocation onlyFor, String ... args) {

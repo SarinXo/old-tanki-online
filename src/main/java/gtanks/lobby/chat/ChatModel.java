@@ -40,6 +40,8 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ChatModel {
     private static final ChatModel instance = new ChatModel();
@@ -57,6 +59,8 @@ public class ChatModel {
     private final PromocodeService promocodeService = PromocodeService.instance();
     private long currDate;
     private static List<String> forbiddenWordParts;
+    // все запрещённые слова одним паттерном — один проход по тексту вместо 1300+ indexOf
+    private static volatile Pattern forbiddenPattern;
 
     public static ChatModel getInstance() {
         return instance;
@@ -65,6 +69,22 @@ public class ChatModel {
     private ChatModel() {
         this.chatMessages = new ArrayList();
         forbiddenWordParts = ChatModel.loadForbiddenWordParts();
+        forbiddenPattern = ChatModel.compileForbiddenPattern(forbiddenWordParts);
+    }
+
+    private static Pattern compileForbiddenPattern(List<String> words) {
+        StringBuilder alternation = new StringBuilder();
+        for (String word : words) {
+            if (word.isEmpty()) continue;
+            if (alternation.length() > 0) {
+                alternation.append('|');
+            }
+            alternation.append(Pattern.quote(word));
+        }
+        if (alternation.length() == 0) {
+            return null;
+        }
+        return Pattern.compile(alternation.toString(), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     public static List<String> loadForbiddenWordParts() {
@@ -519,16 +539,16 @@ public class ChatModel {
         for (int i = 0; i < mask.length; ++i) {
             mask[i] = false;
         }
-        String loweredText = msg.text.toLowerCase();
-        for (String forbiddenWord : forbiddenWordParts) {
-            int fwPosition = loweredText.indexOf(forbiddenWord);
-            while (fwPosition != -1) {
-                if (fwPosition != -1) {
-                    for (int i = 0; i < forbiddenWord.length(); ++i) {
-                        mask[i + fwPosition] = true;
-                    }
+        Pattern pattern = forbiddenPattern;
+        if (pattern != null) {
+            String loweredText = msg.text.toLowerCase();
+            Matcher matcher = pattern.matcher(loweredText);
+            while (matcher.find()) {
+                int matchStart = matcher.start();
+                int matchLength = matcher.end() - matchStart;
+                for (int i = 0; i < matchLength; ++i) {
+                    mask[matchStart + i] = true;
                 }
-                fwPosition = loweredText.indexOf(forbiddenWord, fwPosition + forbiddenWord.length());
             }
         }
         StringBuilder result = new StringBuilder(text);

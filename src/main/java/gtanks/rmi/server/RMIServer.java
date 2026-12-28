@@ -9,12 +9,16 @@ import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
 
 public class RMIServer {
+    // Сильные ссылки: без них GC может собрать реестр и закрыть порт 1099
+    private static Registry registry;
+    private static ServerToolsImpl tools;
+
     public static void run() {
         System.setProperty("java.rmi.server.hostname", "localhost");
         new Thread(() -> {
             try {
-                ServerToolsImpl tools = new ServerToolsImpl();
-                Registry registry = LocateRegistry.createRegistry(1099);
+                tools = new ServerToolsImpl();
+                registry = LocateRegistry.createRegistry(1099);
                 registry.bind("rmi://localhost:5252/tools", tools);
                 Logger.log("RMIServer started");
             } catch (Exception var3) {

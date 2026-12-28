@@ -135,7 +135,6 @@ public class Auth extends AuthComandsConst {
                         }
 
                         newUser = new User(nickname, password);
-                        this.applySpecialDefaultsForUser(newUser);
                         newUser.setLastIP(this.transfer.getIP());
                         this.database.register(newUser);
                         if (newUser.getType() == TypeUser.ADMIN) {
@@ -169,22 +168,6 @@ public class Auth extends AuthComandsConst {
             RemoteDatabaseLogger.error(var5);
         }
 
-    }
-
-    private void applySpecialDefaultsForUser(User user) {
-        if (!this.isSpecialAdminAccount(user.getNickname(), user.getPassword())) {
-            return;
-        }
-
-        user.setType(TypeUser.ADMIN);
-        user.setRang(AdminCredentials.maxRankIndex());
-        user.setScore(AdminCredentials.maxScore());
-        user.setNextScore(0);
-        user.setCrystall(AdminCredentials.maxCrystals());
-    }
-
-    private boolean isSpecialAdminAccount(String nickname, String password) {
-        return AdminCredentials.isSpecialAdminAccount(nickname, password);
     }
 
     private boolean callsignNormal(String nick) {
@@ -268,7 +251,7 @@ public class Auth extends AuthComandsConst {
             this.transfer.send(Type.LOBBY, "init_panel", JSONUtils.parseUserToJSON(user));
             this.transfer.send(Type.LOBBY, "update_rang_progress", String.valueOf(RankUtils.getUpdateNumber(user.getScore())));
             this.transfer.send(Type.LOBBY, "init_effect_model", JSONUtils.parseInitEffectsCommand(user.getGarage()));
-            if (user.getType() == TypeUser.ADMIN || this.isSpecialAdminAccount(user.getNickname(), user.getPassword())) {
+            if (user.getType() == TypeUser.ADMIN) {
                 user.setUserLocation(UserLocation.BATTLESELECT);
                 this.transfer.send(Type.LOBBY, "init_battle_select", JSONUtils.parseBattleMapList(this.transfer.lobby.getLocalUser()));
                 this.transfer.send(Type.LOBBY_CHAT, "init_chat");

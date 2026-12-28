@@ -24,6 +24,8 @@
 - RMI только для server-tools (удалённый `restart`); платежи вырезаны
 - Discord-бот вырезан (пакет `gtanks.discord` и зависимость JDA удалены из проекта)
 - Почта вырезана (javax.mail, `EmailHandler` и email-команды лобби удалены); поле `email` в БД осталось, но не используется
+- Зашитые админ-логины вырезаны: админ — только через `user_type = ADMIN` в БД (`0=DEFAULT, 1=MODERATOR, 2=ADMIN, 3=TESTER, 4=SPECTATOR`)
+- `data/json/initShotsData.json` — контракт выстрелов для клиента (`init_shots_data`), читается через `ShotsDataProvider`; менять синхронно с клиентом
 
 ## Структура проекта
 
@@ -34,7 +36,7 @@ environment/
 
 src/main/java/gtanks/
   main/                     # entrypoint, Netty, БД, конфигурация
-  auth/                     # логин, регистрация, капча, admin-аккаунты
+  auth/                     # логин, регистрация, капча
   lobby/                    # лобби, чат, список боёв, гардероб
   battles/                  # боевая логика, танки, оружие, бонусы, CTF/DOM
   users/                    # User, Garage, Karma, группы, локации
