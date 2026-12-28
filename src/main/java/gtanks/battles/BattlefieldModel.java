@@ -108,7 +108,7 @@ public class BattlefieldModel {
 
     private void startTimeBattle() {
         this.endBattleTime = System.currentTimeMillis() + (long)(this.battleInfo.time * 1000);
-        this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, e -> this.tanksKillModel.restartBattle(true), TimeType.SEC, this.battleInfo.time);
+        this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, () -> this.tanksKillModel.restartBattle(true), TimeType.SEC, this.battleInfo.time);
     }
 
     public void sendTableMessageToPlayers(String msg) {

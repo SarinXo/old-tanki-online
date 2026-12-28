@@ -255,7 +255,7 @@ implements Destroyable {
             this.calculatePrizes();
             this.bfModel.battleFinish();
             this.bfModel.sendToAllPlayers(Type.BATTLE, "battle_finish", JSONUtils.parseFishishBattle(this.bfModel.players, 10000));
-            this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, e -> {
+            this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, () -> {
                 this.bfModel.battleRestart();
                 this.battleEnded = false;
             }, TimeType.MS, 10000L);

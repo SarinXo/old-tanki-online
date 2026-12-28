@@ -6,75 +6,77 @@ package gtanks.system.quartz.impl;
 import gtanks.system.quartz.QuartzJob;
 import gtanks.system.quartz.QuartzService;
 import gtanks.system.quartz.TimeType;
-import gtanks.system.quartz.impl.QuartzJobRunner;
-import java.util.Date;
-import org.quartz.JobDetail;
-import org.quartz.Scheduler;
-import org.quartz.SchedulerException;
-import org.quartz.SimpleTrigger;
-import org.quartz.impl.StdSchedulerFactory;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
+/**
+ * Замена Quartz 1.8.6 на лёгкий ScheduledThreadPoolExecutor.
+ * Контракт прежний: one-shot addJob, периодический addJobInterval (repeatCount = -1 — бесконечно),
+ * deleteJob отменяет задачу по имени+группе.
+ */
 public class QuartzServiceImpl
 implements QuartzService {
     private static QuartzServiceImpl instance = new QuartzServiceImpl();
-    private Scheduler scheduler;
+    private final ScheduledThreadPoolExecutor scheduler;
+    private final Map<String, ScheduledFuture<?>> jobs = new ConcurrentHashMap<String, ScheduledFuture<?>>();
 
     private QuartzServiceImpl() {
-        StdSchedulerFactory schedulerFactory = new StdSchedulerFactory();
-        try {
-            this.scheduler = schedulerFactory.getScheduler();
-            this.scheduler.start();
-        } catch (SchedulerException schedulerException) {
-            // empty catch block
-        }
-    }
-
-    private JobDetail createJob(String name, String group2, QuartzJob object) {
-        JobDetail job = new JobDetail(name, group2, QuartzJobRunner.class);
-        job.getJobDataMap().put((Object)QuartzJobRunner.jobRunKey, object);
-        return job;
+        this.scheduler = new ScheduledThreadPoolExecutor(2, r -> {
+            Thread t = new Thread(r, "gtanks-scheduler");
+            t.setDaemon(true);
+            return t;
+        });
     }
 
     @Override
-    public JobDetail addJobInterval(String name, String group2, QuartzJob object, TimeType type, long interval, int repeatCount) {
-        JobDetail job = this.createJob(name, group2, object);
-        try {
-            SimpleTrigger trigger = new SimpleTrigger(name, group2, repeatCount, type.time(interval));
-            this.scheduler.scheduleJob(job, trigger);
-        } catch (SchedulerException schedulerException) {
-            // empty catch block
-        }
-        return job;
+    public void addJobInterval(String name, String group, QuartzJob job, TimeType type, long interval) {
+        this.addJobInterval(name, group, job, type, interval, -1);
     }
 
     @Override
-    public JobDetail addJobInterval(String name, String group2, QuartzJob object, TimeType type, long interval) {
-        return this.addJobInterval(name, group2, object, type, interval, -1);
+    public void addJobInterval(String name, String group, QuartzJob job, TimeType type, long interval, int repeatCount) {
+        this.deleteJob(name, group);
+        long delayMs = type.time(interval);
+        java.util.concurrent.atomic.AtomicInteger left = new java.util.concurrent.atomic.AtomicInteger(repeatCount);
+        String key = this.key(name, group);
+        ScheduledFuture<?> future = this.scheduler.scheduleWithFixedDelay(() -> {
+            int leftNow = left.getAndDecrement();
+            if (leftNow > 0) {
+                job.run();
+            }
+            if (leftNow <= 1) {
+                ScheduledFuture<?> own = this.jobs.remove(key);
+                if (own != null) {
+                    own.cancel(false);
+                }
+            }
+        }, delayMs, delayMs, TimeUnit.MILLISECONDS);
+        this.jobs.put(key, future);
     }
 
     @Override
-    public JobDetail addJob(String name, String group2, QuartzJob object, TimeType type, long time) {
-        JobDetail job = this.createJob(name, group2, object);
-        try {
-            SimpleTrigger trigger = new SimpleTrigger(name, group2, new Date(System.currentTimeMillis() + type.time(time)));
-            this.scheduler.scheduleJob(job, trigger);
-        } catch (SchedulerException schedulerException) {
-            // empty catch block
-        }
-        return job;
+    public void addJob(String name, String group, QuartzJob job, TimeType type, long delay) {
+        this.deleteJob(name, group);
+        String key = this.key(name, group);
+        this.jobs.put(key, this.scheduler.schedule(job::run, type.time(delay), TimeUnit.MILLISECONDS));
     }
 
     @Override
-    public void deleteJob(String name, String group2) {
-        try {
-            this.scheduler.deleteJob(name, group2);
-        } catch (SchedulerException schedulerException) {
-            // empty catch block
+    public void deleteJob(String name, String group) {
+        ScheduledFuture<?> future = this.jobs.remove(this.key(name, group));
+        if (future != null) {
+            future.cancel(false);
         }
+    }
+
+    private String key(String name, String group) {
+        return group + "/" + name;
     }
 
     public static QuartzService inject() {
         return instance;
     }
 }
-

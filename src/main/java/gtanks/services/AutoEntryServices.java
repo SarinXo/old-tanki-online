@@ -33,7 +33,7 @@ public class AutoEntryServices {
     public FastHashMap<String, Data> playersForAutoEntry = new FastHashMap();
 
     private AutoEntryServices() {
-        this.quartzService.addJobInterval(QUARTZ_NAME, QUARTZ_GROUP, e -> {
+        this.quartzService.addJobInterval(QUARTZ_NAME, QUARTZ_GROUP, () -> {
             long currentTime = System.currentTimeMillis();
             for (Data data : this.playersForAutoEntry.values()) {
                 if (currentTime - data.createdTime < 120000L) continue;

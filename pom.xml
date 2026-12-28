@@ -30,7 +30,7 @@
         </dependency>
         <dependency>
             <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-c3p0</artifactId>
+            <artifactId>hibernate-hikaricp</artifactId>
             <version>5.6.15.Final</version>
         </dependency>
 
@@ -48,13 +48,7 @@
             <version>3.13.0</version>
         </dependency>
 
-        <!-- Quartz Scheduler -->
-        <dependency>
-            <groupId>org.quartz-scheduler</groupId>
-            <artifactId>quartz</artifactId>
-            <version>1.8.6</version>
-        </dependency>
-
+        <!-- Планировщик задач (замена Quartz 1.8.6 — java.util.concurrent) -->
         <!-- JSON Libraries -->
         <dependency>
             <groupId>com.googlecode.json-simple</groupId>
