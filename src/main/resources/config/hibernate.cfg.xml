@@ -4,13 +4,11 @@
         "hibernate-configuration-3.0.dtd">
 <hibernate-configuration>
     <session-factory>
-        <property name="dialect">org.hibernate.dialect.MySQLDialect</property>
-		<property name="connection.driver_class">com.mysql.cj.jdbc.Driver</property>
-        <property name="connection.url">jdbc:mysql://127.0.0.1/gtanks</property>
-        <property name="connection.username">root</property>
+        <property name="dialect">org.hibernate.dialect.H2Dialect</property>
+		<property name="connection.driver_class">org.h2.Driver</property>
+        <property name="connection.url">jdbc:h2:file:./data/gtanks;AUTO_SERVER=TRUE</property>
+        <property name="connection.username">sa</property>
         <property name="connection.password"></property>
-		<property name="connection.gtanksTimezone">UTC</property>
-		<property name="connection.autoReconnect">true</property>
 		<property name="hibernate.hikari.maximumPoolSize">25</property>
 		<property name="hibernate.hikari.minimumIdle">5</property>
 		<property name="hibernate.hikari.idleTimeout">600000</property>
@@ -20,7 +18,7 @@
         <property name="hibernate.globally_quoted_identifiers">true</property>
         <property name="connection.provider_class">org.hibernate.hikaricp.internal.HikariCPConnectionProvider</property>
         <property name="show_sql">false</property>
-        <property name="hbm2ddl.auto">update</property>
+        <property name="hbm2ddl.auto">validate</property>
 		<property name="hibernate.current_session_context_class">thread</property>
                                                                 		
         <mapping class="gtanks.users.User"/>

@@ -71,6 +71,14 @@ public class Auth extends AuthComandsConst {
                     return;
                 }
 
+                if (command.args[0].equals("state")) {
+                    return;
+                }
+
+                if (command.args.length < 2) {
+                    return;
+                }
+
                 nickname = command.args[0];
                 password = command.args[1];
                 if (nickname.length() > 50) {
@@ -106,6 +114,7 @@ public class Auth extends AuthComandsConst {
 
                     boolean callsignExist = this.database.contains(nickname);
                     boolean callsignNormal = this.callsignNormal(nickname);
+                    Logger.debug("check_name: nickname=" + nickname + " exists=" + callsignExist + " valid_format=" + callsignNormal);
                     this.transfer.send(Type.REGISTRATON, "check_name_result", !callsignExist && callsignNormal ? "not_exist" : "nickname_exist");
                 } else if (command.args[0].equals("state")) {
                     this.sendCaptcha("REGISTER");
@@ -144,6 +153,7 @@ public class Auth extends AuthComandsConst {
                         this.newUser(newUser);
                         this.transfer.send(Type.LOBBY, "show_nube_up_score");
                     } else {
+                        Logger.debug("register rejected: nickname=" + nickname + " (invalid format: 4-15 chars, latin letters/digits/underscore, starts with a letter)");
                         this.transfer.closeConnection();
                     }
                 }
@@ -251,6 +261,7 @@ public class Auth extends AuthComandsConst {
             this.transfer.send(Type.LOBBY, "init_panel", JSONUtils.parseUserToJSON(user));
             this.transfer.send(Type.LOBBY, "update_rang_progress", String.valueOf(RankUtils.getUpdateNumber(user.getScore())));
             this.transfer.send(Type.LOBBY, "init_effect_model", JSONUtils.parseInitEffectsCommand(user.getGarage()));
+            this.transfer.lobby.sendAchievements();
             if (user.getType() == TypeUser.ADMIN) {
                 user.setUserLocation(UserLocation.BATTLESELECT);
                 this.transfer.send(Type.LOBBY, "init_battle_select", JSONUtils.parseBattleMapList(this.transfer.lobby.getLocalUser()));
@@ -310,6 +321,7 @@ public class Auth extends AuthComandsConst {
                 Logger.log("[Item expiration]: Nickname " + user.getNickname() + " Remaining time has used up " + itemId + ".");
             }
             this.transfer.send(Type.LOBBY, "init_effect_model", JSONUtils.parseInitEffectsCommand(user.getGarage()));
+            this.transfer.lobby.sendAchievements();
             if (!this.autoEntryServices.needEnterToBattle(user)) {
                 user.setUserLocation(UserLocation.BATTLESELECT);
                 this.transfer.send(Type.LOBBY, "init_battle_select", JSONUtils.parseBattleMapList(this.transfer.lobby.getLocalUser()));

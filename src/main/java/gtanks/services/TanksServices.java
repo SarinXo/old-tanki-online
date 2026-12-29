@@ -42,6 +42,7 @@ public class TanksServices {
             user.setNextScore(user.getRang() == 26 ? RankUtils.getRankByIndex((int)user.getRang()).max : RankUtils.getRankByIndex((int)user.getRang()).max + 1);
             lobby.send(Type.LOBBY, "update_rang_progress", String.valueOf(10000));
             if (user.getRang() == 1) {
+                lobby.sendAchievements();
                 lobby.send(Type.BATTLE, "show_nube_new_rank");
                 lobby.addCrystall(5);
             }

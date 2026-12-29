@@ -9,8 +9,10 @@ import java.nio.file.Paths;
 public final class ResourceUtils {
     private static final String DATA_FALLBACK_PATH = "src/main/resources/data";
     private static final String CONFIG_FALLBACK_PATH = "src/main/resources/config";
+    private static final String DB_FALLBACK_PATH = "src/main/resources/db";
     private static final Path DATA_BASE_PATH = resolveBasePath("data", DATA_FALLBACK_PATH);
     private static final Path CONFIG_BASE_PATH = resolveBasePath("config", CONFIG_FALLBACK_PATH);
+    private static final Path DB_BASE_PATH = resolveBasePath("db", DB_FALLBACK_PATH);
 
     private ResourceUtils() {
     }
@@ -21,6 +23,10 @@ public final class ResourceUtils {
 
     public static String config(String relativePath) {
         return normalize(CONFIG_BASE_PATH.resolve(relativePath));
+    }
+
+    public static String db(String relativePath) {
+        return normalize(DB_BASE_PATH.resolve(relativePath));
     }
 
     private static Path resolveBasePath(String classpathFolder, String fallbackPath) {

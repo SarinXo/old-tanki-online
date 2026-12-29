@@ -7,6 +7,7 @@ import gtanks.logger.remote.types.LogType;
 import java.io.Serializable;
 import java.util.Date;
 import javax.persistence.Column;
+import javax.persistence.Lob;
 import javax.persistence.Entity;
 import javax.persistence.EnumType;
 import javax.persistence.Enumerated;
@@ -30,6 +31,7 @@ implements Serializable {
     @Column(name="type", nullable=false)
     @Enumerated(value=EnumType.STRING)
     private LogType type;
+    @Lob
     @Column(name="message", nullable=false)
     private String message;
 

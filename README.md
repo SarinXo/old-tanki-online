@@ -9,35 +9,25 @@
 
 ## 1. База данных
 
-Окружение лежит в папке `environment/`:
+База — **файловая H2**, не требует Docker/MySQL:
 
-- `environment/docker-compose.yml` — MySQL 8.0, база `gtanks`, root без пароля;
-- `environment/db/init.sql` — SQL-схема, которая автоматически подхватывается при первом старте.
+- файл БД создаётся автоматически: `data/gtanks.mv.db`;
+- схема лежит в `src/main/resources/db/h2-init.sql` и применяется при каждом старте сервера (идемпотентно);
+- никаких ручных шагов — просто запусти сервер.
 
 Запуск:
 
 ```bash
-cd environment
-docker compose up -d
+java -jar target/server.jar
 ```
 
-Проверить, что контейнер поднялся:
+Бэкап базы:
 
 ```bash
-docker compose ps
+java -cp target/server.jar org.h2.tools.Script -url "jdbc:h2:file:./data/gtanks" -user sa -script backup.sql
 ```
 
-Остановить базу:
-
-```bash
-docker compose down
-```
-
-Полностью сбросить данные базы:
-
-```bash
-docker compose down -v
-```
+> Легаси-вариант на MySQL 8 (`environment/`, docker compose, `db/init.sql`) оставлен в репозитории, но сервером не используется.
 
 ## 2. Сборка сервера
 

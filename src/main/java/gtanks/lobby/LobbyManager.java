@@ -60,6 +60,7 @@ public class LobbyManager {
     // Ленивый flush: флаги вместо записи в БД на каждое изменение
     private volatile boolean userDirty;
     private volatile boolean garageDirty;
+    private boolean achievementsInited;
 
     public LobbyManager(ProtocolTransfer networker, User localUser) {
         this.networker = networker;
@@ -77,6 +78,18 @@ public class LobbyManager {
             this.packetDelayService.send(this.networker, type, args);
         } catch (IOException iOException) {
             // empty catch block
+        }
+    }
+
+    public void sendAchievements() {
+        if (this.achievementsInited) {
+            return;
+        }
+        this.achievementsInited = true;
+        if (this.localUser.getFirstPurchase()) {
+            this.send(Type.LOBBY, "show_achievements;{\"ids\":[0,1]}");
+        } else {
+            this.send(Type.LOBBY, "show_achievements;{\"ids\":[1]}");
         }
     }
 
@@ -171,11 +184,7 @@ public class LobbyManager {
                     if (cmd.args[0].equals("user_inited")) {
                         dailyBonusService.userInited(this);
                         dailyBonusService.userLoaded(this);
-                        if (this.localUser.getFirstPurchase()) {
-                            this.send(Type.LOBBY, "show_achievements;{\"ids\":[0,1]}");
-                        } else {
-                            this.send(Type.LOBBY, "show_achievements;{\"ids\":[1]}");
-                        }
+                        this.sendAchievements();
                     }
                     if (cmd.args[0].equals("try_open_item")) {
                         giftsService.userOnGiftsWindowOpen(this);

@@ -10,6 +10,7 @@ import gtanks.users.garage.items.Item;
 import java.io.Serializable;
 import java.util.ArrayList;
 import javax.persistence.Column;
+import javax.persistence.Lob;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
@@ -31,14 +32,19 @@ implements Serializable {
     @GeneratedValue(strategy=GenerationType.IDENTITY)
     @Column(name="uid", nullable=false, unique=true)
     private long id;
+    @Lob
     @Column(name="turrets", nullable=false)
     private String _json_turrets;
+    @Lob
     @Column(name="hulls", nullable=false)
     private String _json_hulls;
+    @Lob
     @Column(name="colormaps", nullable=false)
     private String _json_colormaps;
+    @Lob
     @Column(name="inventory", nullable=false)
     private String _json_inventory;
+    @Lob
     @Column(name="effects", nullable=false)
     private String _json_effects;
     @Column(name="userid", nullable=false, unique=true)

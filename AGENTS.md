@@ -7,7 +7,7 @@
 Репозиторий содержит:
 - серверную часть на Java 17;
 - готовый Flash-клиент в `client/` (без исходников);
-- локальное окружение для MySQL 8 в `environment/`.
+- легаси-окружение для MySQL 8 в `environment/` (не используется).
 
 Сервер общается с клиентом по собственному текстовому протоколу через Netty 3. Клиент — чёрный ящик: его ожидания по командам и JSON являются источником истины.
 
@@ -15,11 +15,11 @@
 
 - Java 17
 - Maven
-- MySQL 8
-- Hibernate 5.6 + c3p0
+- H2 (файловая, `data/gtanks.mv.db`)
+- Hibernate 5.6 + HikariCP
 - Netty 3.10.5 (`org.jboss.netty`, не Netty 4)
-- Quartz 1.8.6
-- json-simple / Gson
+- Планировщик: `ScheduledThreadPoolExecutor` (Quartz вырезан)
+- json-simple
 - Log4j 1.x
 - RMI только для server-tools (удалённый `restart`); платежи вырезаны
 - Discord-бот вырезан (пакет `gtanks.discord` и зависимость JDA удалены из проекта)
@@ -30,9 +30,9 @@
 ## Структура проекта
 
 ```text
-environment/
-  docker-compose.yml        # MySQL 8 для локального запуска
-  db/init.sql               # SQL-схема, импортируется при первом старте
+environment/               # ЛЕГАСИ (MySQL 8) — не используется сервером
+  docker-compose.yml
+  db/init.sql
 
 src/main/java/gtanks/
   main/                     # entrypoint, Netty, БД, конфигурация
@@ -41,7 +41,7 @@ src/main/java/gtanks/
   battles/                  # боевая логика, танки, оружие, бонусы, CTF/DOM
   users/                    # User, Garage, Karma, группы, локации
   services/                 # сервисы: счёт, кристаллы, подарки, бан
-  system/                   # Quartz, таймеры, daily bonus, restart, консоль
+  system/                   # таймеры, daily bonus, restart, консоль
   configurator/             # загрузка .cfg-конфигов и OSGi-реестр
   json/                     # JSON-контракты для клиента
   logger/                   # логирование и remote-логи
@@ -51,8 +51,10 @@ src/main/java/gtanks/
 src/main/resources/
   config/                   # hibernate.cfg.xml, netty.cfg, log4j
   data/                     # JSON оружия/корпусов, карты, группы, капча
+  db/                       # h2-init.sql — H2-схема (применяется при старте)
 
 client/                     # готовый Flash-клиент
+data/                       # файл БД H2 (gtanks.mv.db), в git не хранится
 target/                     # build output, в git не хранится
 dependency-reduced-pom.xml  # генерируется maven-shade, не редактировать
 ```
@@ -61,28 +63,11 @@ dependency-reduced-pom.xml  # генерируется maven-shade, не ред�
 
 ### 1. База данных
 
-```bash
-cd environment
-docker compose up -d
-```
+Ничего поднимать не нужно — файловая H2:
+- файл БД: `data/gtanks.mv.db` (создаётся автоматически при первом старте);
+- схема `src/main/resources/db/h2-init.sql` применяется при старте автоматически.
 
-Проверка:
-
-```bash
-docker compose ps
-```
-
-Полный сброс данных:
-
-```bash
-docker compose down -v
-```
-
-`environment/docker-compose.yml` использует:
-- контейнер `gtanks-mysql`;
-- базу `gtanks`;
-- root без пароля;
-- `environment/db/init.sql` как init-скрипт.
+Полный сброс данных: остановить сервер и удалить `data/gtanks.mv.db`.
 
 ### 2. Сборка сервера
 
@@ -214,24 +199,24 @@ type;arg1;arg2;...;end~
 
 ## База данных
 
-Hibernate-сущности:
-- `User`
-- `Garage`
-- `Karma`
-- `BlackIP`
-- `LogObject`
-- `ServerToolsLog`
+БД — **файловая H2** (`data/gtanks.mv.db`), без Docker/MySQL:
 
-Сущности `Payment` и `UserViewedNewsInfo` вырезаны (платежи и новости удалены из кода; их таблицы остались в живой БД, но в `init.sql` их больше нет).
+- схема: `src/main/resources/db/h2-init.sql`, применяется автоматически при старте (`HibernateService.applyH2Schema`, идемпотентно);
+- `hibernate.cfg.xml`: `H2Dialect`, `jdbc:h2:file:./data/gtanks;AUTO_SERVER=TRUE`, `hbm2ddl.auto=validate`, пул — HikariCP;
+- `AUTO_SERVER=TRUE` позволяет подключаться к БД из IntelliJ/DBeaver/H2 Shell одновременно с запущенным сервером (внешний клиент должен использовать драйвер H2 2.2.224 и тот же URL с `AUTO_SERVER=TRUE`, пользователь `sa`, пароль пустой);
+- колонки с большим текстом (JSON гаража, `logs.message`) — `@Lob` (CLOB), иначе validate падает;
+- нативные SQL-запросы в коде должны быть переносимыми (H2-синтаксис, без префикса схемы);
+- легаси-MySQL (`environment/db/init.sql`, docker compose) оставлен в репо, но не используется;
+- сущности `Payment` и `UserViewedNewsInfo` вырезаны (платежи и новости удалены из кода).
 
 Важно:
-- в MySQL 8 `rank` — зарезервированное слово;
+- в MySQL 8 и H2 `rank` — зарезервированное слово;
 - в `hibernate.cfg.xml` должно быть:
   ```xml
   <property name="hibernate.globally_quoted_identifiers">true</property>
   ```
-- `hbm2ddl.auto=update` может менять схему при старте;
-- `environment/db/init.sql` — исходная схема.
+- `hbm2ddl.auto=validate` — схему меняем только через `h2-init.sql`;
+- у `User` почти все колонки в аннотациях помечены `unique=true`, но это никогда не применялось (схема всегда из SQL-файла) — не давайте Hibernate создавать схему из аннотаций.
 
 ## Правила изменения
 
@@ -250,9 +235,8 @@ Hibernate-сущности:
 Автотестов и CI нет. Минимальная проверка:
 
 1. `mvn -Dmaven.test.skip=true package`
-2. `cd environment && docker compose up -d`
-3. `java -jar target/server.jar`
-4. подключиться клиентом;
+2. `java -jar target/server.jar` (БД — файловая H2, Docker не нужен)
+3. подключиться клиентом;
 5. проверить логи:
    - `[Netty] Server run on port: 15050`
    - `New Connection Established`
@@ -261,12 +245,12 @@ Hibernate-сущности:
 
 ## Известные проблемы
 
-- **Бесконечная загрузка клиента** — обычно сервер упал на регистрации/входе и не отправил `auth;accept` или лобби-команды. Смотреть `server.err.log`.
-- **SQL-ошибка с `rank`** — MySQL 8 требует quoting; проверь `hibernate.globally_quoted_identifiers`.
+- **Бесконечная загрузка клиента** — обычно сервер упал на регистрации/входе и не отправил `auth;accept` или лобби-команды. Смотреть `server.err.log`/`server.log`.
+- **SQL-ошибка с `rank`** — MySQL 8 и H2 требуют quoting; проверь `hibernate.globally_quoted_identifiers`.
 - **`SystemConsoleHandler ... No line found`** — сервер запущен без stdin (фоном/с перенаправлением). Безвредно, но консольные команды не работают.
 - **Maven timeout к Maven Central** — часть плагинов может отсутствовать в кэше; использовать закешированные версии/offline.
-- **Конфликт контейнера** — `gtanks-mysql` может уже быть запущен из другой папки; проверить `docker ps`.
 - **Netty 4 vs Netty 3** — код использует `org.jboss.netty`, не `io.netty`.
+- **Schema-validation: wrong column type** — `hbm2ddl.auto=validate` строго сверяет типы: длинные текстовые колонки должны быть `@Lob`/CLOB в `h2-init.sql`, а нативные SQL-запросы — переносимыми.
 
 ## Частые задачи
 
@@ -275,9 +259,9 @@ Hibernate-сущности:
 - `client/socket.cfg`
 
 ### Поменять БД
-- `src/main/resources/config/hibernate.cfg.xml`
-- `environment/docker-compose.yml`
-- `environment/db/init.sql`
+- `src/main/resources/config/hibernate.cfg.xml` (H2: `jdbc:h2:file:./data/gtanks;AUTO_SERVER=TRUE`)
+- `src/main/resources/db/h2-init.sql` — H2-схема
+- легаси-MySQL: `environment/docker-compose.yml`, `environment/db/init.sql`
 
 ### Добавить предмет в магазин
 - `src/main/resources/data/json/turrets.json` / `hulls.json` / `colormaps.json` / `inventory.json` / `effects.json`

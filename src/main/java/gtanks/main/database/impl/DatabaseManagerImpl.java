@@ -247,7 +247,7 @@ implements DatabaseManager {
             Session session = HibernateService.getSessionFactory().getCurrentSession();
             try {
                 session.beginTransaction();
-                String sql = "SELECT nickname FROM users WHERE SUBSTRING_INDEX(last_ip, ':', 1) = :ip";
+                String sql = "SELECT nickname FROM users WHERE SUBSTRING(last_ip, 1, LOCATE(':', last_ip || ':') - 1) = :ip";
                 NativeQuery query = session.createSQLQuery(sql);
                 query.setParameter("ip", (Object)ipAddress);
                 List<String> usernames = query.list();
@@ -400,8 +400,8 @@ implements DatabaseManager {
         try {
             session = HibernateService.getSessionFactory().getCurrentSession();
             tx = session.beginTransaction();
-            NativeQuery query = session.createSQLQuery("delete from GTanks.black_ips where ip = :ip");
-            query.setString("ip", blackIP.getIp());
+            Query query = session.createQuery("DELETE FROM BlackIP B WHERE B.ip = :ip");
+            query.setParameter("ip", (Object)blackIP.getIp());
             query.executeUpdate();
             tx.commit();
         } catch (Exception e) {
