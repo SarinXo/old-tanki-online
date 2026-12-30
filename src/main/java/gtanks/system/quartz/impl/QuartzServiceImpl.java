@@ -40,21 +40,39 @@ implements QuartzService {
     public void addJobInterval(String name, String group, QuartzJob job, TimeType type, long interval, int repeatCount) {
         this.deleteJob(name, group);
         long delayMs = type.time(interval);
+        boolean infinite = repeatCount < 0;
         java.util.concurrent.atomic.AtomicInteger left = new java.util.concurrent.atomic.AtomicInteger(repeatCount);
         String key = this.key(name, group);
         ScheduledFuture<?> future = this.scheduler.scheduleWithFixedDelay(() -> {
-            int leftNow = left.getAndDecrement();
-            if (leftNow > 0) {
-                job.run();
-            }
-            if (leftNow <= 1) {
-                ScheduledFuture<?> own = this.jobs.remove(key);
-                if (own != null) {
-                    own.cancel(false);
+            if (!infinite) {
+                int leftNow = left.getAndDecrement();
+                if (leftNow <= 0) {
+                    this.cancelJob(key);
+                    return;
                 }
+                try {
+                    job.run();
+                } finally {
+                    if (leftNow == 1) {
+                        this.cancelJob(key);
+                    }
+                }
+                return;
+            }
+            try {
+                job.run();
+            } catch (Throwable ex) {
+                ex.printStackTrace();
             }
         }, delayMs, delayMs, TimeUnit.MILLISECONDS);
         this.jobs.put(key, future);
+    }
+
+    private void cancelJob(String key) {
+        ScheduledFuture<?> own = this.jobs.remove(key);
+        if (own != null) {
+            own.cancel(false);
+        }
     }
 
     @Override

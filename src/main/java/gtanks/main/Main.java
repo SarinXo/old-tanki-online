@@ -33,7 +33,7 @@ public class Main {
             UserGroupsLoader.load(ResourceUtils.data("groups"));
 
             Logger.log("Connecting to DB...");
-            try (Session session = HibernateService.getSessionFactory().getCurrentSession()) {
+            try (Session session = HibernateService.getSessionFactory().openSession()) {
                 session.beginTransaction();
                 session.getTransaction().commit();
             }

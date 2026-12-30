@@ -9,5 +9,7 @@ import java.rmi.RemoteException;
 public interface ServerTools
 extends Remote {
     public void restart() throws RemoteException;
+
+    public String setCrystall(String nickname, int value) throws RemoteException;
 }
 

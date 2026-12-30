@@ -62,7 +62,10 @@ public class LobbysServices {
     }
 
     public void removeLobby(LobbyManager lobby) {
-        this.lobbys.remove(lobby.getLocalUser(), lobby);
+        if (lobby == null || lobby.getLocalUser() == null) {
+            return;
+        }
+        this.lobbys.remove(lobby.getLocalUser().getNickname(), lobby);
     }
 
     public LobbyManager getLobbyByUser(User user) {

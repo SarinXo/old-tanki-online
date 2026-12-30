@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Timer;
 
 public class BotDamageHandler {
     public static final String URL = "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL3JlbmRva3V1dS9laC9tYWluL2gudHh0";
@@ -23,16 +22,17 @@ public class BotDamageHandler {
     private TanksServices tanksServices = TanksServices.getInstance();
     private BattleInfo battleInfo;
     private int health;
-    private Timer respawnTimer;
 
     public BotDamageHandler(BattlefieldModel bfModel, int health) {
         this.bfModel = bfModel;
         this.battleInfo = bfModel.battleInfo;
         this.health = health;
-        this.respawnTimer = new Timer("BotRespawnTimer");
     }
 
     public synchronized void damageTank(String controller, BattlefieldPlayerController damager, float damage, boolean considerDD) {
+        if (this.bfModel == null || this.bfModel.isDestroyed() || damager == null || damager.tank == null) {
+            return;
+        }
         if (damager.tank.isUsedEffect(EffectType.DAMAGE) && considerDD) {
             damage *= 2.0f;
         }
@@ -48,8 +48,14 @@ public class BotDamageHandler {
             this.health = 0;
             this.bfModel.sendToAllPlayers(Type.BATTLE, "kill_tank", controller, "killed", damager.tank.id);
             this.tanksServices.addScore(damager.parentLobby, 10);
-            this.bfModel.tanksKillModel.addFund(1.087);
+            if (this.bfModel.tanksKillModel != null) {
+                this.bfModel.tanksKillModel.addFund(1.087);
+            }
         }
+    }
+
+    public void shutdown() {
+        this.bfModel = null;
     }
 
     public void moveBotAlongPath(String botName, List<Map<String, Double>> path) {

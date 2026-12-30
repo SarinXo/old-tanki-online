@@ -21,7 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.bind.JAXBException;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.json.simple.JSONArray;
@@ -35,8 +36,7 @@ public class MapsLoader {
     private static Parser parser;
     // Ленивый парсинг: на старте читаем только метаданные (178 XML / 210 МБ не парсим),
     // тяжёлый JAXB-парсинг карты выполняется один раз при первом создании боя на ней.
-    private static final Object PARSE_LOCK = new Object();
-    private static final HashSet<String> parsedMaps = new HashSet<String>();
+    private static final Set<String> parsedMaps = ConcurrentHashMap.newKeySet();
 
     public static void initFactoryMaps() {
         Logger.log("Maps Loader Factory inited. Loading maps metadata...");
@@ -121,7 +121,9 @@ public class MapsLoader {
         if (parsedMaps.contains(map.id)) {
             return;
         }
-        synchronized (PARSE_LOCK) {
+        // Парсим каждую карту отдельно: тяжёлый JAXB-парсинг одной карты
+        // не должен блокировать создание боёв на других картах.
+        synchronized (map) {
             if (parsedMaps.contains(map.id)) {
                 return;
             }
@@ -131,8 +133,13 @@ public class MapsLoader {
                 parsedMaps.add(map.id);
                 return;
             }
-            MapsLoader.parseInto(map, file);
-            parsedMaps.add(map.id);
+            try {
+                MapsLoader.parseInto(map, file);
+            } finally {
+                // Помечаем карту разобранной даже при ошибке, чтобы не повторять
+                // тяжёлый парсинг сломанного XML на каждый бой.
+                parsedMaps.add(map.id);
+            }
         }
     }
 

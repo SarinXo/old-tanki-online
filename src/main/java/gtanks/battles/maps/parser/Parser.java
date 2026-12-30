@@ -10,15 +10,14 @@ import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 
 public class Parser {
-    private Unmarshaller unmarshaller;
+    private final JAXBContext context;
 
     public Parser() throws JAXBException {
-        JAXBContext jc = JAXBContext.newInstance(Map.class);
-        this.unmarshaller = jc.createUnmarshaller();
+        this.context = JAXBContext.newInstance(Map.class);
     }
 
     public Map parseMap(File file) throws JAXBException {
-        return (Map)this.unmarshaller.unmarshal(file);
+        Unmarshaller unmarshaller = this.context.createUnmarshaller();
+        return (Map)unmarshaller.unmarshal(file);
     }
 }
-

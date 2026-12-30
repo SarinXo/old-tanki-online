@@ -3,49 +3,90 @@
  */
 package gtanks.battles.effects.impl;
 
+import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
 import gtanks.battles.effects.Effect;
 import gtanks.battles.effects.EffectType;
 import gtanks.battles.effects.activator.EffectActivatorService;
 import gtanks.battles.tanks.math.Vector3;
 import gtanks.commands.Type;
-import gtanks.services.annotations.ServicesInject;
-import java.util.ArrayList;
-import java.util.TimerTask;
+import java.util.concurrent.ScheduledFuture;
 
 public class Mine
-extends TimerTask
 implements Effect {
-    @ServicesInject(target=EffectActivatorService.class)
     private static final EffectActivatorService effectActivatorService = EffectActivatorService.getInstance();
     private BattlefieldPlayerController player;
     private Vector3 tankPos;
+    private ScheduledFuture<?> task;
     private boolean deactivated;
 
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
     @Override
     public void activate(BattlefieldPlayerController player, boolean fromInventory, Vector3 tankPos) {
-        ArrayList<Effect> arrayList;
         if (!fromInventory) {
             throw new IllegalArgumentException("Effect 'Mine' was not caused from inventory!");
         }
+        if (player == null || player.tank == null || player.battle == null) {
+            return;
+        }
         this.player = player;
         this.tankPos = tankPos;
-        ArrayList<Effect> arrayList2 = arrayList = player.tank.activeEffects;
-        synchronized (arrayList2) {
+        BattlefieldModel battle = player.battle;
+        synchronized (battle.getStateLock()) {
+            if (battle.isDestroyed() || player.tank == null) {
+                return;
+            }
+            this.deactivated = false;
             player.tank.activeEffects.add(this);
+            battle.battleMinesModel.tryPutMine(player, this.tankPos);
+            this.task = effectActivatorService.activateEffect(this::timeout, this.getDurationTime());
         }
-        player.battle.battleMinesModel.tryPutMine(player, this.tankPos);
-        effectActivatorService.activateEffect(this, this.getDurationTime());
+    }
+
+    private void timeout() {
+        BattlefieldPlayerController current = this.player;
+        if (current == null || current.battle == null) {
+            return;
+        }
+        synchronized (current.battle.getStateLock()) {
+            if (!this.deactivated) {
+                this.deactivate();
+            }
+        }
     }
 
     @Override
     public void deactivate() {
-        this.deactivated = true;
-        this.player.tank.activeEffects.remove(this);
-        this.player.battle.sendToAllPlayers(Type.BATTLE, "disnable_effect", this.player.getUser().getNickname(), String.valueOf(this.getID()));
+        BattlefieldPlayerController current = this.player;
+        if (current == null || current.battle == null) {
+            this.deactivated = true;
+            this.cancelTask();
+            if (current != null && current.tank != null) {
+                current.tank.activeEffects.remove(this);
+            }
+            return;
+        }
+        BattlefieldModel battle = current.battle;
+        synchronized (battle.getStateLock()) {
+            if (this.deactivated) {
+                return;
+            }
+            this.deactivated = true;
+            this.cancelTask();
+            if (current.tank != null) {
+                current.tank.activeEffects.remove(this);
+            }
+            if (!battle.isDestroyed() && current.tank != null) {
+                battle.sendToAllPlayers(Type.BATTLE, "disnable_effect", current.getUser().getNickname(), String.valueOf(this.getID()));
+            }
+        }
+    }
+
+    private void cancelTask() {
+        ScheduledFuture<?> current = this.task;
+        this.task = null;
+        if (current != null) {
+            current.cancel(false);
+        }
     }
 
     @Override
@@ -62,12 +103,4 @@ implements Effect {
     public int getDurationTime() {
         return 30000;
     }
-
-    @Override
-    public void run() {
-        if (!this.deactivated) {
-            this.deactivate();
-        }
-    }
 }
-

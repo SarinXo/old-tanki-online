@@ -21,6 +21,7 @@ import org.json.simple.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 public class DominationModel
@@ -28,13 +29,14 @@ public class DominationModel
     private static final int POINT_RADIUS = 1000;
     public static final String QUARTZ_GROUP = DominationModel.class.getName();
     public final String QUARTZ_NAME;
-    private FastHashMap<String, DominationPoint> points;
-    private List<DominationPointHandler> pointsHandlers;
+    private volatile FastHashMap<String, DominationPoint> points;
+    private volatile List<DominationPointHandler> pointsHandlers;
     private final BattlefieldModel bfModel;
     @ServicesInject(target = TanksServices.class)
     private final TanksServices tanksServices = TanksServices.getInstance();
     @ServicesInject(target = QuartzService.class)
     private final QuartzService quartzService = QuartzServiceImpl.inject();
+    private volatile boolean destroyed;
     private float scoreRed = 0.0f;
     private float scoreBlue = 0.0f;
 
@@ -48,67 +50,123 @@ public class DominationModel
             this.points.put(keypoint.getPointId(), point);
             this.pointsHandlers.add(new DominationPointHandler(point));
         }
-        this.quartzService.addJobInterval(this.QUARTZ_NAME, QUARTZ_GROUP, () -> this.pointsHandlers.forEach(point -> point.update()), TimeType.MS, 100L);
+        this.quartzService.addJobInterval(this.QUARTZ_NAME, QUARTZ_GROUP, this::updatePoints, TimeType.MS, 100L);
+    }
+
+    private void updatePoints() {
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.bfModel.battleInfo == null
+                    || this.bfModel.players == null || this.bfModel.tanksKillModel == null) {
+                return;
+            }
+            List<DominationPointHandler> handlers = this.pointsHandlers;
+            if (handlers == null) {
+                return;
+            }
+            for (DominationPointHandler handler : handlers) {
+                if (this.destroyed || this.bfModel.isDestroyed() || this.bfModel.battleInfo == null
+                        || this.bfModel.players == null || this.bfModel.tanksKillModel == null) {
+                    return;
+                }
+                handler.update();
+            }
+        }
     }
 
     public void sendInitData(BattlefieldPlayerController player) {
-        JSONObject data = new JSONObject();
-        JSONArray pointsData = new JSONArray();
-        for (DominationPoint point : this.points.values()) {
-            JSONObject obj = new JSONObject();
-            obj.put("id", point.getId());
-            obj.put("radius", point.getRadius());
-            obj.put("x", Float.valueOf(point.getPos().x));
-            obj.put("y", Float.valueOf(point.getPos().y));
-            obj.put("z", Float.valueOf(point.getPos().z));
-            obj.put("score", point.getScore());
-            JSONArray users = new JSONArray();
-            for (String userId : point.getUserIds()) {
-                users.add(userId);
-            }
-            obj.put("occupated_users", users);
-            pointsData.add(obj);
+        if (player == null) {
+            return;
         }
-        data.put("points", pointsData);
-        player.send(Type.BATTLE, "init_dom_model", data.toJSONString());
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.points == null) {
+                return;
+            }
+            JSONObject data = new JSONObject();
+            JSONArray pointsData = new JSONArray();
+            for (DominationPoint point : this.points.values()) {
+                JSONObject obj = new JSONObject();
+                obj.put("id", point.getId());
+                obj.put("radius", point.getRadius());
+                obj.put("x", Float.valueOf(point.getPos().x));
+                obj.put("y", Float.valueOf(point.getPos().y));
+                obj.put("z", Float.valueOf(point.getPos().z));
+                obj.put("score", point.getScore());
+                JSONArray users = new JSONArray();
+                for (String userId : point.getUserIds()) {
+                    users.add(userId);
+                }
+                obj.put("occupated_users", users);
+                pointsData.add(obj);
+            }
+            data.put("points", pointsData);
+            player.send(Type.BATTLE, "init_dom_model", data.toJSONString());
+        }
     }
 
     public void sendInitData(SpectatorController player) {
-        JSONObject data = new JSONObject();
-        JSONArray pointsData = new JSONArray();
-        for (DominationPoint point : this.points.values()) {
-            JSONObject obj = new JSONObject();
-            obj.put("id", point.getId());
-            obj.put("radius", point.getRadius());
-            obj.put("x", Float.valueOf(point.getPos().x));
-            obj.put("y", Float.valueOf(point.getPos().y));
-            obj.put("z", Float.valueOf(point.getPos().z));
-            obj.put("score", point.getScore());
-            JSONArray users = new JSONArray();
-            for (String userId : point.getUserIds()) {
-                users.add(userId);
+        if (player == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.points == null) {
+                return;
             }
-            obj.put("occupated_users", users);
-            pointsData.add(obj);
+            JSONObject data = new JSONObject();
+            JSONArray pointsData = new JSONArray();
+            for (DominationPoint point : this.points.values()) {
+                JSONObject obj = new JSONObject();
+                obj.put("id", point.getId());
+                obj.put("radius", point.getRadius());
+                obj.put("x", Float.valueOf(point.getPos().x));
+                obj.put("y", Float.valueOf(point.getPos().y));
+                obj.put("z", Float.valueOf(point.getPos().z));
+                obj.put("score", point.getScore());
+                JSONArray users = new JSONArray();
+                for (String userId : point.getUserIds()) {
+                    users.add(userId);
+                }
+                obj.put("occupated_users", users);
+                pointsData.add(obj);
+            }
+            data.put("points", pointsData);
+            player.sendCommand(Type.BATTLE, "init_dom_model", data.toJSONString());
         }
-        data.put("points", pointsData);
-        player.sendCommand(Type.BATTLE, "init_dom_model", data.toJSONString());
     }
 
-    public synchronized void tankCapturingPoint(BattlefieldPlayerController player, String pointId, Vector3 tankPos) {
-        double dot;
-        DominationPoint point = this.points.get(pointId);
-        if (point != null && !((dot = point.getPos().distanceTo(tankPos)) > point.getRadius())) {
-            point.addPlayer(player.playerTeamType, player);
-            this.bfModel.sendToAllPlayers(player, Type.BATTLE, "tank_capturing_point", String.valueOf(pointId), player.getUser().getNickname());
+    public void tankCapturingPoint(BattlefieldPlayerController player, String pointId, Vector3 tankPos) {
+        if (player == null || player.tank == null || player.playerTeamType == null || pointId == null || tankPos == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.points == null
+                    || this.bfModel.players == null || this.bfModel.battleInfo == null
+                    || player.battle != this.bfModel || this.bfModel.players.get(player.tank.id) != player) {
+                return;
+            }
+            double dot;
+            DominationPoint point = this.points.get(pointId);
+            if (point != null && !((dot = point.getPos().distanceTo(tankPos)) > point.getRadius())) {
+                point.addPlayer(player.playerTeamType, player);
+                this.bfModel.sendToAllPlayers(player, Type.BATTLE, "tank_capturing_point", String.valueOf(pointId), player.getUser().getNickname());
+            }
         }
     }
 
-    public synchronized void tankLeaveCapturingPoint(BattlefieldPlayerController player, String pointId) {
-        DominationPoint point = this.points.get(pointId);
-        if (point != null && point.getUserIds().contains(player.getUser().getNickname())) {
-            this.bfModel.sendToAllPlayers(player, Type.BATTLE, "tank_leave_capturing_point", player.getUser().getNickname(), pointId);
-            point.removePlayer(player.playerTeamType, player);
+    public void tankLeaveCapturingPoint(BattlefieldPlayerController player, String pointId) {
+        if (player == null || player.tank == null || player.playerTeamType == null || pointId == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.points == null
+                    || this.bfModel.players == null || this.bfModel.battleInfo == null
+                    || player.battle != this.bfModel) {
+                return;
+            }
+            DominationPoint point = this.points.get(pointId);
+            if (point != null && point.getUserIds().contains(player.getUser().getNickname())) {
+                this.bfModel.sendToAllPlayers(player, Type.BATTLE, "tank_leave_capturing_point", player.getUser().getNickname(), pointId);
+                point.removePlayer(player.playerTeamType, player);
+            }
         }
     }
 
@@ -121,26 +179,40 @@ public class DominationModel
     }
 
     public Collection<DominationPoint> getPoints() {
-        return this.points.values();
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.points == null) {
+                return Collections.emptyList();
+            }
+            return this.points.values();
+        }
     }
 
     public void restartBattle() {
-        for (DominationPoint point : this.points.values()) {
-            point.setScore(0.0);
-            this.bfModel.sendToAllPlayers(Type.BATTLE, "set_point_score", String.valueOf(point.getId()), String.valueOf((int) point.getScore()));
-            point.setCountBlue(0);
-            point.setCountRed(0);
-            point.setPointCapturedByBlue(false);
-            point.setPointCapturedByRed(false);
-            point.getBlues().clear();
-            point.getReds().clear();
-            point.getUserIds().clear();
-            this.scoreBlue = 0.0f;
-            this.scoreRed = 0.0f;
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed || this.bfModel.isDestroyed() || this.points == null || this.bfModel.battleInfo == null) {
+                return;
+            }
+            for (DominationPoint point : this.points.values()) {
+                point.setScore(0.0);
+                this.bfModel.sendToAllPlayers(Type.BATTLE, "set_point_score", String.valueOf(point.getId()), String.valueOf((int) point.getScore()));
+                point.setCountBlue(0);
+                point.setCountRed(0);
+                point.setPointCapturedByBlue(false);
+                point.setPointCapturedByRed(false);
+                point.getBlues().clear();
+                point.getReds().clear();
+                point.getUserIds().clear();
+                this.scoreBlue = 0.0f;
+                this.scoreRed = 0.0f;
+            }
         }
     }
 
     private void addPlayerScore(BattlefieldPlayerController player, int score) {
+        if (player == null || player.tank == null || player.statistic == null || player.parentLobby == null
+                || player.battle != this.bfModel) {
+            return;
+        }
         this.tanksServices.addScore(player.parentLobby, score);
         player.statistic.addScore(score);
         this.bfModel.statistics.changeStatistic(player);
@@ -148,11 +220,23 @@ public class DominationModel
 
     @Override
     public void destroy() {
-        this.quartzService.deleteJob(this.QUARTZ_NAME, QUARTZ_GROUP);
-        this.pointsHandlers.clear();
-        this.pointsHandlers = null;
-        this.points.clear();
-        this.points = null;
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.destroyed) {
+                return;
+            }
+            this.destroyed = true;
+            this.quartzService.deleteJob(this.QUARTZ_NAME, QUARTZ_GROUP);
+            List<DominationPointHandler> handlers = this.pointsHandlers;
+            this.pointsHandlers = null;
+            if (handlers != null) {
+                handlers.clear();
+            }
+            FastHashMap<String, DominationPoint> currentPoints = this.points;
+            this.points = null;
+            if (currentPoints != null) {
+                currentPoints.clear();
+            }
+        }
     }
 
     class DominationPointHandler {
@@ -166,14 +250,24 @@ public class DominationModel
         }
 
         public void update() {
+            // Все чтения/записи состояния боя и рассылки идут под stateLock боя.
+            if (DominationModel.this.destroyed || DominationModel.this.bfModel.isDestroyed()
+                    || DominationModel.this.bfModel.battleInfo == null
+                    || DominationModel.this.bfModel.players == null
+                    || DominationModel.this.bfModel.tanksKillModel == null) {
+                return;
+            }
             // Check if battle information is available and the battle is not finished
-            if (DominationModel.this.bfModel.battleInfo != null && !DominationModel.this.bfModel.battleFinish) {
+            if (!DominationModel.this.bfModel.battleFinish) {
 
                 // Check if any team has captured all flags
                 if (DominationModel.this.bfModel.battleInfo.numFlags != 0 &&
                         (DominationModel.this.scoreBlue >= (float) DominationModel.this.bfModel.battleInfo.numFlags ||
                                 DominationModel.this.scoreRed >= (float) DominationModel.this.bfModel.battleInfo.numFlags)) {
                     DominationModel.this.bfModel.tanksKillModel.restartBattle(false);
+                    if (DominationModel.this.bfModel.battleFinish || DominationModel.this.bfModel.isDestroyed()) {
+                        return;
+                    }
                 }
 
                 // Adjust point score boundaries
@@ -185,10 +279,13 @@ public class DominationModel
                 if (this.point.getScore() == 100.0) {
                     if (!this.point.isPointCapturedByBlue()) {
                         // Calculate score for blue team based on captured point and other team's ranks
-                        float score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.redPeople * 10.0f /
-                                (float) this.point.getCountBlue();
-                        for (BattlefieldPlayerController player : this.point.getBlues()) {
-                            DominationModel.this.addPlayerScore(player, Math.round(score));
+                        int countBlue = this.point.getCountBlue();
+                        if (countBlue > 0) {
+                            float score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.redPeople * 10.0f /
+                                    (float) countBlue;
+                            for (BattlefieldPlayerController player : this.point.getBlues()) {
+                                DominationModel.this.addPlayerScore(player, Math.round(score));
+                            }
                         }
 
                         // Calculate fund based on other team's ranks
@@ -216,10 +313,13 @@ public class DominationModel
                 else if (this.point.getScore() == -100.0) {
                     if (!this.point.isPointCapturedByRed()) {
                         // Calculate score for red team based on captured point and other team's ranks
-                        float score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.bluePeople * 10.0f /
-                                (float) this.point.getCountRed();
-                        for (BattlefieldPlayerController player : this.point.getReds()) {
-                            DominationModel.this.addPlayerScore(player, Math.round(score));
+                        int countRed = this.point.getCountRed();
+                        if (countRed > 0) {
+                            float score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.bluePeople * 10.0f /
+                                    (float) countRed;
+                            for (BattlefieldPlayerController player : this.point.getReds()) {
+                                DominationModel.this.addPlayerScore(player, Math.round(score));
+                            }
                         }
 
                         // Calculate fund based on other team's ranks
@@ -251,10 +351,13 @@ public class DominationModel
 
                     // Handle blue team losing the point
                     if (this.point.isPointCapturedByBlue()) {
-                        score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.bluePeople * 10.0f /
-                                (float) this.point.getCountRed();
-                        for (BattlefieldPlayerController player : this.point.getReds()) {
-                            DominationModel.this.addPlayerScore(player, Math.round(score));
+                        int countRed = this.point.getCountRed();
+                        if (countRed > 0) {
+                            score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.bluePeople * 10.0f /
+                                    (float) countRed;
+                            for (BattlefieldPlayerController player : this.point.getReds()) {
+                                DominationModel.this.addPlayerScore(player, Math.round(score));
+                            }
                         }
 
                         // Calculate fund based on other team's ranks
@@ -277,10 +380,13 @@ public class DominationModel
 
                     // Handle red team losing the point
                     if (this.point.isPointCapturedByRed()) {
-                        score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.redPeople * 10.0f /
-                                (float) this.point.getCountBlue();
-                        for (BattlefieldPlayerController player : this.point.getBlues()) {
-                            DominationModel.this.addPlayerScore(player, Math.round(score));
+                        int countBlue = this.point.getCountBlue();
+                        if (countBlue > 0) {
+                            score = 0.2f * (float) DominationModel.this.bfModel.battleInfo.redPeople * 10.0f /
+                                    (float) countBlue;
+                            for (BattlefieldPlayerController player : this.point.getBlues()) {
+                                DominationModel.this.addPlayerScore(player, Math.round(score));
+                            }
                         }
 
                         // Calculate fund based on other team's ranks

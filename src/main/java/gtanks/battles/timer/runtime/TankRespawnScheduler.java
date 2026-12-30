@@ -3,38 +3,50 @@
  */
 package gtanks.battles.timer.runtime;
 
+import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
-import gtanks.battles.managers.SpawnManager;
 import gtanks.battles.tanks.math.Vector3;
-import gtanks.commands.Type;
-import gtanks.json.JSONUtils;
 import gtanks.logger.remote.RemoteDatabaseLogger;
-import gtanks.utils.StringUtils;
-import java.util.HashMap;
-import java.util.Timer;
-import java.util.TimerTask;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 
 public class TankRespawnScheduler {
-    private static final Timer TIMER = new Timer("TankRespawnScheduler timer");
-    private static final HashMap<BattlefieldPlayerController, PrepareToSpawnTask> tasks = new HashMap();
-    private static boolean disposed;
+    private static final ScheduledThreadPoolExecutor SCHEDULER;
+    private static final Map<BattlefieldPlayerController, PrepareToSpawnTask> tasks = new ConcurrentHashMap<>();
+    private static volatile boolean disposed;
+
+    static {
+        ThreadFactory factory = r -> {
+            Thread t = new Thread(r, "TankRespawnScheduler");
+            t.setDaemon(true);
+            return t;
+        };
+        SCHEDULER = new ScheduledThreadPoolExecutor(8, factory);
+        SCHEDULER.setRemoveOnCancelPolicy(true);
+    }
 
     public static void startRespawn(BattlefieldPlayerController player, boolean onlySpawn) {
         if (disposed) {
             return;
         }
         try {
-            if (player == null) {
-                return;
-            }
-            if (player.battle == null) {
+            if (player == null || player.battle == null) {
                 return;
             }
             PrepareToSpawnTask task = new PrepareToSpawnTask();
             task.player = player;
             task.onlySpawn = onlySpawn;
-            tasks.put(player, task);
-            TIMER.schedule((TimerTask)task, onlySpawn ? 1L : 3000L);
+            synchronized (TankRespawnScheduler.class) {
+                PrepareToSpawnTask oldTask = tasks.put(player, task);
+                if (oldTask != null) {
+                    oldTask.cancel();
+                }
+                task.prepareFuture = SCHEDULER.schedule(task::prepare, onlySpawn ? 1L : 3000L, TimeUnit.MILLISECONDS);
+            }
         } catch (Exception ex) {
             ex.printStackTrace();
             RemoteDatabaseLogger.error(ex);
@@ -43,97 +55,123 @@ public class TankRespawnScheduler {
 
     public static void dispose() {
         disposed = true;
+        synchronized (TankRespawnScheduler.class) {
+            for (PrepareToSpawnTask task : tasks.values()) {
+                task.cancel();
+            }
+            tasks.clear();
+        }
     }
 
     public static void cancelRespawn(BattlefieldPlayerController player) {
+        if (player == null) {
+            return;
+        }
         try {
-            PrepareToSpawnTask task = tasks.get(player);
-            if (task == null) {
-                return;
-            }
-            if (task.spawnTask == null) {
+            synchronized (TankRespawnScheduler.class) {
+                PrepareToSpawnTask task = tasks.remove(player);
+                if (task == null) {
+                    return;
+                }
                 task.cancel();
-            } else {
-                task.spawnTask.cancel();
             }
-            tasks.remove(player);
         } catch (Exception ex) {
             ex.printStackTrace();
             RemoteDatabaseLogger.error(ex);
         }
     }
 
-    static class PrepareToSpawnTask
-    extends TimerTask {
-        public SpawnTask spawnTask;
+    static class PrepareToSpawnTask {
+        public volatile ScheduledFuture<?> prepareFuture;
+        public volatile ScheduledFuture<?> spawnTask;
+        public volatile boolean cancelled;
         public BattlefieldPlayerController player;
         public Vector3 preparedPosition;
         public boolean onlySpawn;
 
-        PrepareToSpawnTask() {
-        }
-
-        @Override
-        public void run() {
-            try {
-                if (this.player == null) {
-                    return;
-                }
-                if (this.player.tank == null) {
-                    return;
-                }
-                if (this.player.battle == null) {
-                    return;
-                }
-                this.preparedPosition = SpawnManager.getSpawnState(this.player.battle.battleInfo.map, this.player.playerTeamType);
-                if (this.onlySpawn) {
-                    this.player.send(Type.BATTLE, "prepare_to_spawn", StringUtils.concatStrings(this.player.tank.id, ";", String.valueOf(this.preparedPosition.x), "@", String.valueOf(this.preparedPosition.y), "@", String.valueOf(this.preparedPosition.z), "@", String.valueOf(this.preparedPosition.rot)));
-                } else {
-                    if (this.player.battle == null) {
-                        return;
-                    }
-                    this.player.tank.position = this.preparedPosition;
-                    this.player.send(Type.BATTLE, "prepare_to_spawn", StringUtils.concatStrings(this.player.tank.id, ";", String.valueOf(this.preparedPosition.x), "@", String.valueOf(this.preparedPosition.y), "@", String.valueOf(this.preparedPosition.z), "@", String.valueOf(this.preparedPosition.rot)));
-                }
-                this.spawnTask = new SpawnTask();
-                this.spawnTask.preparedSpawnTask = this;
-                TIMER.schedule((TimerTask)this.spawnTask, 5000L);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                RemoteDatabaseLogger.error(ex);
+        void cancel() {
+            this.cancelled = true;
+            ScheduledFuture<?> future = this.spawnTask != null ? this.spawnTask : this.prepareFuture;
+            if (future != null) {
+                future.cancel(false);
+            }
+            ScheduledFuture<?> prepare = this.prepareFuture;
+            if (prepare != null) {
+                prepare.cancel(false);
+            }
+            ScheduledFuture<?> spawn = this.spawnTask;
+            if (spawn != null) {
+                spawn.cancel(false);
             }
         }
-    }
 
-    static class SpawnTask
-    extends TimerTask {
-        PrepareToSpawnTask preparedSpawnTask;
-
-        SpawnTask() {
+        public void prepare() {
+            try {
+                BattlefieldPlayerController player = this.player;
+                if (this.cancelled || player == null || player.tank == null || player.battle == null) {
+                    this.removeIfCurrent();
+                    return;
+                }
+                synchronized (TankRespawnScheduler.class) {
+                    if (this.cancelled || tasks.get(player) != this) {
+                        return;
+                    }
+                }
+                BattlefieldModel battle = player.battle;
+                if (battle.isDestroyed()) {
+                    this.removeIfCurrent();
+                    return;
+                }
+                Vector3 position = battle.prepareRespawn(player, this.onlySpawn);
+                if (position == null) {
+                    this.removeIfCurrent();
+                    return;
+                }
+                this.preparedPosition = position;
+                synchronized (TankRespawnScheduler.class) {
+                    if (this.cancelled || tasks.get(player) != this) {
+                        return;
+                    }
+                    this.spawnTask = SCHEDULER.schedule(this::spawn, 5000L, TimeUnit.MILLISECONDS);
+                }
+            } catch (Throwable ex) {
+                ex.printStackTrace();
+                RemoteDatabaseLogger.error(ex instanceof Exception ? (Exception)ex : new RuntimeException(ex));
+            }
         }
 
-        @Override
-        public void run() {
+        public void spawn() {
             try {
-                BattlefieldPlayerController player = this.preparedSpawnTask.player;
-                if (player == null) {
+                BattlefieldPlayerController player = this.player;
+                if (this.cancelled || player == null || player.tank == null || player.battle == null) {
+                    this.removeIfCurrent();
                     return;
                 }
-                if (player.tank == null) {
-                    return;
+                synchronized (TankRespawnScheduler.class) {
+                    if (this.cancelled || tasks.get(player) != this) {
+                        return;
+                    }
                 }
-                if (player.battle == null) {
-                    return;
+                BattlefieldModel battle = player.battle;
+                if (!battle.isDestroyed()) {
+                    battle.spawnTank(player, this.preparedPosition);
                 }
-                player.battle.tanksKillModel.changeHealth(player.tank, 10000);
-                player.battle.sendToAllPlayers(Type.BATTLE, "spawn", JSONUtils.parseSpawnCommand(player, this.preparedSpawnTask.preparedPosition));
-                player.tank.state = "newcome";
-                tasks.remove(player);
-            } catch (Exception ex) {
+            } catch (Throwable ex) {
                 ex.printStackTrace();
-                RemoteDatabaseLogger.error(ex);
+                RemoteDatabaseLogger.error(ex instanceof Exception ? (Exception)ex : new RuntimeException(ex));
+            } finally {
+                this.removeIfCurrent();
+            }
+        }
+
+        private void removeIfCurrent() {
+            BattlefieldPlayerController player = this.player;
+            if (player == null) {
+                return;
+            }
+            synchronized (TankRespawnScheduler.class) {
+                tasks.remove(player, this);
             }
         }
     }
 }
-

@@ -1,5 +1,6 @@
 package gtanks.lobby;
 
+import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
 import gtanks.battles.maps.Map;
 import gtanks.battles.maps.MapsLoader;
@@ -56,7 +57,6 @@ public class LobbyManager {
     public DisconnectListener disconnectListener;
     public long timer;
     PacketLimiterService packetLimitService = new PacketLimiterService();
-    private final PacketDelayService packetDelayService = new PacketDelayService();
     // Ленивый flush: флаги вместо записи в БД на каждое изменение
     private volatile boolean userDirty;
     private volatile boolean garageDirty;
@@ -75,7 +75,7 @@ public class LobbyManager {
 
     public void send(Type type, String ... args) {
         try {
-            this.packetDelayService.send(this.networker, type, args);
+            PacketDelayService.send(this.networker, type, args);
         } catch (IOException iOException) {
             // empty catch block
         }
@@ -201,6 +201,7 @@ public class LobbyManager {
                         this.sendTableMessage("\u0412\u0430\u0448 \u043f\u0430\u0440\u043e\u043b\u044c \u0438\u0437\u043c\u0435\u043d\u0451\u043d");
                         database.update(this.localUser);
                     }
+                    break;
                 }
                 case BATTLE: {
                     if (this.battle != null) {
@@ -233,14 +234,24 @@ public class LobbyManager {
 
     private void enterInBattleBySpectator(String battleId) {
         BattleInfo battle = BattlesList.getBattleInfoById(battleId);
-        if (battle == null) {
+        if (battle == null || battle.model == null) {
             return;
         }
-        this.spectatorController = new SpectatorController(this, battle.model, battle.model.spectatorModel);
-        battle.model.spectatorModel.addSpectator(this.spectatorController);
-        this.localUser.setUserLocation(UserLocation.BATTLE);
-        this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battle, true));
-        Logger.log(String.format("User %s joined the battle as a spectator. Battle ID: %s", this.localUser.getNickname(), battleId));
+        BattlefieldModel model = battle.model;
+        synchronized (model.getStateLock()) {
+            if (model.isDestroyed() || model.spectatorModel == null || battle.model != model || model.battleInfo != battle) {
+                return;
+            }
+            SpectatorController controller = new SpectatorController(this, model, model.spectatorModel);
+            model.spectatorModel.addSpectator(controller);
+            if (model.isDestroyed() || model.spectatorModel == null) {
+                return;
+            }
+            this.spectatorController = controller;
+            this.localUser.setUserLocation(UserLocation.BATTLE);
+            this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battle, true));
+            Logger.log(String.format("User %s joined the battle as a spectator. Battle ID: %s", this.localUser.getNickname(), battleId));
+        }
     }
 
     private void sendTableMessage(String msg) {
@@ -509,10 +520,13 @@ public class LobbyManager {
     }
 
     public void onExitFromBattle() {
-        if (this.battle != null) {
-            this.battle.destroy(this.autoEntryServices.removePlayer(this.battle.battle, this.getLocalUser().getNickname(), this.battle.playerTeamType, this.battle.battle.battleInfo.team));
+        BattlefieldPlayerController currentBattle = this.battle;
+        if (currentBattle != null) {
             this.battle = null;
-            this.disconnectListener.removeListener(this.battle);
+            this.disconnectListener.removeListener(currentBattle);
+            boolean cache = currentBattle.battle != null && currentBattle.battle.battleInfo != null
+                    && this.autoEntryServices.removePlayer(currentBattle.battle, this.getLocalUser().getNickname(), currentBattle.playerTeamType, currentBattle.battle.battleInfo.team);
+            currentBattle.destroy(cache);
             OnlineStats.removeInBattleOnline();
         }
         if (this.spectatorController != null) {
@@ -529,6 +543,13 @@ public class LobbyManager {
 
     private void onEnterInTeamBattle(String battleId, boolean red) {
         BattleInfo battleInfo = BattlesList.getBattleInfoById(battleId);
+        if (battleInfo == null || battleInfo.model == null) {
+            return;
+        }
+        BattlefieldModel model = battleInfo.model;
+        if (model.isDestroyed()) {
+            return;
+        }
         if (this.getLocalUser().getRang() + 1 < battleInfo.minRank) {
             return;
         }
@@ -538,37 +559,47 @@ public class LobbyManager {
         if (battleInfo.battleType.equals("DM")) {
             return;
         }
-        this.localUser.setUserLocation(UserLocation.BATTLE);
-        if (this.battle != null) {
-            return;
-        }
-        if (battleInfo == null) {
-            return;
-        }
-        if (battleInfo.model.players.size() >= battleInfo.maxPeople * 2) {
-            return;
-        }
-        if (red) {
-            ++battleInfo.redPeople;
-        } else {
-            ++battleInfo.bluePeople;
-        }
-        if (battleInfo.isPaid && !this.localUser.getGarage().containsItem("no_supplies")) {
-            if (this.getLocalUser().getCrystall() < 5) {
-                Logger.debug("Detected User " + this.localUser.getNickname() + " tried to join paid battle without required money.");
+        synchronized (model.getStateLock()) {
+            if (model.isDestroyed() || battleInfo.model != model || model.battleInfo != battleInfo || model.players == null) {
                 return;
             }
-            this.addCrystall(-5);
+            if (this.battle != null) {
+                return;
+            }
+            if (model.players.size() >= battleInfo.maxPeople * 2) {
+                return;
+            }
+            if (battleInfo.isPaid && !this.localUser.getGarage().containsItem("no_supplies")) {
+                if (this.getLocalUser().getCrystall() < 5) {
+                    Logger.debug("Detected User " + this.localUser.getNickname() + " tried to join paid battle without required money.");
+                    return;
+                }
+                this.addCrystall(-5);
+            }
+            BattlefieldPlayerController controller = new BattlefieldPlayerController(this, model, red ? "RED" : "BLUE");
+            this.battle = controller;
+            this.disconnectListener.addListener(controller);
+            if (red) {
+                ++battleInfo.redPeople;
+            } else {
+                ++battleInfo.bluePeople;
+            }
+            this.localUser.setUserLocation(UserLocation.BATTLE);
+            lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
+            this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
+            lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "add_player_to_battle", JSONUtils.parseAddPlayerComand(controller, battleInfo));
         }
-        this.battle = new BattlefieldPlayerController(this, battleInfo.model, red ? "RED" : "BLUE");
-        this.disconnectListener.addListener(this.battle);
-        lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
-        this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
-        lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "add_player_to_battle", JSONUtils.parseAddPlayerComand(this.battle, battleInfo));
     }
 
     public void onEnterInBattle(String battleId) {
         BattleInfo battleInfo = BattlesList.getBattleInfoById(battleId);
+        if (battleInfo == null || battleInfo.model == null) {
+            return;
+        }
+        BattlefieldModel model = battleInfo.model;
+        if (model.isDestroyed()) {
+            return;
+        }
         if (this.getLocalUser().getRang() + 1 < battleInfo.minRank) {
             Logger.debug("Detected User " + this.localUser.getNickname() + " Attempted to join in battle with low rank");
             return;
@@ -581,34 +612,37 @@ public class LobbyManager {
             Logger.debug("User " + this.localUser.getNickname() + " attempted to join in DM battle like team player");
             return;
         }
-        this.localUser.setUserLocation(UserLocation.BATTLE);
-        this.autoEntryServices.removePlayer(this.getLocalUser().getNickname());
-        if (this.battle != null) {
-            return;
-        }
-        if (battleInfo == null) {
-            return;
-        }
-        if (battleInfo.model.players.size() >= battleInfo.maxPeople) {
-            return;
-        }
-        if (battleInfo.isPaid && !this.localUser.getGarage().containsItem("no_supplies")) {
-            if (this.getLocalUser().getCrystall() < 5) {
-                Logger.log("Detected User " + this.localUser.getNickname() + " tried to join paid battle without required money.");
+        synchronized (model.getStateLock()) {
+            if (model.isDestroyed() || battleInfo.model != model || model.battleInfo != battleInfo || model.players == null) {
                 return;
             }
-            this.addCrystall(-5);
+            if (this.battle != null) {
+                return;
+            }
+            if (model.players.size() >= battleInfo.maxPeople) {
+                return;
+            }
+            if (battleInfo.isPaid && !this.localUser.getGarage().containsItem("no_supplies")) {
+                if (this.getLocalUser().getCrystall() < 5) {
+                    Logger.log("Detected User " + this.localUser.getNickname() + " tried to join paid battle without required money.");
+                    return;
+                }
+                this.addCrystall(-5);
+            }
+            this.autoEntryServices.removePlayer(this.getLocalUser().getNickname());
+            BattlefieldPlayerController controller = new BattlefieldPlayerController(this, model, "NONE");
+            this.battle = controller;
+            this.disconnectListener.addListener(controller);
+            ++battleInfo.countPeople;
+            this.localUser.setUserLocation(UserLocation.BATTLE);
+            if (!battleInfo.team) {
+                lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", battleId, ";", String.valueOf(battleInfo.countPeople)));
+            } else {
+                lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
+            }
+            this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
+            lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "add_player_to_battle", JSONUtils.parseAddPlayerComand(controller, battleInfo));
         }
-        this.battle = new BattlefieldPlayerController(this, battleInfo.model, "NONE");
-        this.disconnectListener.addListener(this.battle);
-        ++battleInfo.countPeople;
-        if (!battleInfo.team) {
-            lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", battleId, ";", String.valueOf(this.battle.battle.battleInfo.countPeople)));
-        } else {
-            lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
-        }
-        this.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
-        lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "add_player_to_battle", JSONUtils.parseAddPlayerComand(this.battle, battleInfo));
     }
 
     private void sendBattleInfo(String id) {
@@ -855,7 +889,6 @@ public class LobbyManager {
             this.battle = null;
         }
         this.localUser.session = null;
-        this.packetDelayService.shutdown();
     }
 
     public void kick() {

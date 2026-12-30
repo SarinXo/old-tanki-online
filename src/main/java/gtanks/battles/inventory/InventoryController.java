@@ -3,6 +3,7 @@
  */
 package gtanks.battles.inventory;
 
+import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
 import gtanks.battles.effects.Effect;
 import gtanks.battles.effects.impl.ArmorEffect;
@@ -43,19 +44,32 @@ public class InventoryController {
     }
 
     public void activateItem(String id, Vector3 tankPos) {
-        Item item = this.player.getGarage().getItemById(id);
-        if (item == null || item.count < 1) {
+        BattlefieldPlayerController current = this.player;
+        if (current == null || current.battle == null || current.tank == null || current.parentLobby == null) {
             return;
         }
-        Effect effect = this.getEffectById(id);
-        if (!this.player.tank.isUsedEffect(effect.getEffectType())) {
-            effect.activate(this.player, true, tankPos);
-            this.onActivatedItem(item, effect.getDurationTime());
-            --item.count;
-            if (item.count <= 0) {
-                this.player.getGarage().items.remove(item);
+        BattlefieldModel battle = current.battle;
+        synchronized (battle.getStateLock()) {
+            if (battle.isDestroyed() || current.battle != battle || current.tank == null || current.parentLobby == null) {
+                return;
             }
-            this.player.parentLobby.markGarageDirty();
+            Item item = current.getGarage().getItemById(id);
+            if (item == null || item.count < 1) {
+                return;
+            }
+            Effect effect = this.getEffectById(id);
+            if (effect == null) {
+                return;
+            }
+            if (!current.tank.isUsedEffect(effect.getEffectType())) {
+                effect.activate(current, true, tankPos);
+                this.onActivatedItem(item, effect.getDurationTime());
+                --item.count;
+                if (item.count <= 0) {
+                    current.getGarage().items.remove(item);
+                }
+                current.parentLobby.markGarageDirty();
+            }
         }
     }
 
@@ -65,7 +79,7 @@ public class InventoryController {
     }
 
     private Effect getEffectById(String id) {
-        Runnable effect = null;
+        Effect effect = null;
         switch (id) {
             case "armor": {
                 effect = new ArmorEffect();
@@ -91,7 +105,7 @@ public class InventoryController {
                 Logger.log("Effect with id:" + id + " not found!");
             }
         }
-        return (Effect) effect;
+        return effect;
     }
 }
 

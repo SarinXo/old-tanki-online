@@ -19,7 +19,8 @@ public class RMIServer {
             try {
                 tools = new ServerToolsImpl();
                 registry = LocateRegistry.createRegistry(1099);
-                registry.bind("rmi://localhost:5252/tools", tools);
+                registry.rebind("tools", tools);
+                registry.rebind("rmi://localhost:5252/tools", tools);
                 Logger.log("RMIServer started");
             } catch (Exception var3) {
                 var3.printStackTrace();

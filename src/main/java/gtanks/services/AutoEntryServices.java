@@ -33,60 +33,120 @@ public class AutoEntryServices {
     public FastHashMap<String, Data> playersForAutoEntry = new FastHashMap();
 
     private AutoEntryServices() {
-        this.quartzService.addJobInterval(QUARTZ_NAME, QUARTZ_GROUP, () -> {
-            long currentTime = System.currentTimeMillis();
-            for (Data data : this.playersForAutoEntry.values()) {
-                if (currentTime - data.createdTime < 120000L) continue;
-                this.removePlayer(data.battle, data.userId, data.teamType, data.battle.battleInfo.team);
+        this.quartzService.addJobInterval(QUARTZ_NAME, QUARTZ_GROUP, this::cleanupExpired, TimeType.SEC, 30L);
+    }
+
+    private void cleanupExpired() {
+        long currentTime = System.currentTimeMillis();
+        for (Data data : new ArrayList<Data>(this.playersForAutoEntry.values())) {
+            if (data == null || data.userId == null || currentTime - data.createdTime < 120000L) {
+                continue;
             }
-        }, TimeType.SEC, 30L);
+            BattlefieldModel battle = data.battle;
+            if (battle == null || battle.isDestroyed() || battle.battleInfo == null) {
+                this.playersForAutoEntry.remove(data.userId, data);
+                continue;
+            }
+            boolean team;
+            synchronized (battle.getStateLock()) {
+                if (battle.isDestroyed() || battle.battleInfo == null) {
+                    this.playersForAutoEntry.remove(data.userId, data);
+                    continue;
+                }
+                team = battle.battleInfo.team;
+            }
+            this.removePlayer(battle, data.userId, data.teamType, team);
+        }
     }
 
     public void removePlayer(String userId) {
-        this.playersForAutoEntry.remove(userId);
+        if (userId != null) {
+            this.playersForAutoEntry.remove(userId);
+        }
     }
 
     public boolean removePlayer(BattlefieldModel data, String userId, String teamType, boolean team) {
-        if (this.playersForAutoEntry.get(userId) == null) {
+        if (userId == null) {
             return false;
         }
-        BattlefieldModel battle = data;
-        this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "remove_player_from_battle", JSONUtils.parseRemovePlayerComand(userId, battle.battleInfo.battleId));
-        if (!team) {
-            --battle.battleInfo.countPeople;
-            this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", battle.battleInfo.battleId, ";", String.valueOf(battle.battleInfo.countPeople)));
-        } else {
-            if (teamType.equals("RED")) {
-                --battle.battleInfo.redPeople;
-            } else {
-                --battle.battleInfo.bluePeople;
-            }
-            this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battle.battleInfo));
+        Data existing = this.playersForAutoEntry.get(userId);
+        if (existing == null) {
+            return false;
         }
-        this.playersForAutoEntry.remove(userId);
-        return true;
+        if (data == null) {
+            this.playersForAutoEntry.remove(userId, existing);
+            return true;
+        }
+        synchronized (data.getStateLock()) {
+            if (this.playersForAutoEntry.get(userId) != existing) {
+                return false;
+            }
+            if (existing.battle != data) {
+                return false;
+            }
+            this.playersForAutoEntry.remove(userId, existing);
+            if (data.isDestroyed() || data.battleInfo == null) {
+                return true;
+            }
+            BattleInfo battleInfo = data.battleInfo;
+            this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "remove_player_from_battle", JSONUtils.parseRemovePlayerComand(userId, battleInfo.battleId));
+            if (!battleInfo.team) {
+                if (battleInfo.countPeople > 0) {
+                    --battleInfo.countPeople;
+                }
+                this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", battleInfo.battleId, ";", String.valueOf(battleInfo.countPeople)));
+            } else {
+                if ("RED".equals(teamType)) {
+                    if (battleInfo.redPeople > 0) {
+                        --battleInfo.redPeople;
+                    }
+                } else if (battleInfo.bluePeople > 0) {
+                    --battleInfo.bluePeople;
+                }
+                this.lobbysServices.sendCommandToAllUsers(Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
+            }
+            return true;
+        }
     }
 
     public void prepareToEnter(LobbyManager lobby) {
-        Data data = this.playersForAutoEntry.get(lobby.getLocalUser().getNickname());
+        if (lobby == null || lobby.getLocalUser() == null) {
+            return;
+        }
+        String nickname = lobby.getLocalUser().getNickname();
+        Data data = this.playersForAutoEntry.get(nickname);
         if (data == null) {
             this.transmitToLobby(lobby);
             return;
         }
         BattlefieldModel bModel = data.battle;
         if (bModel == null) {
+            this.playersForAutoEntry.remove(nickname, data);
             this.transmitToLobby(lobby);
             return;
         }
-        this.removePlayer(lobby.getLocalUser().getNickname());
-        PlayerStatistic statistic = data.statistic;
-        BattleInfo battleInfo = bModel.battleInfo;
-        lobby.getLocalUser().setUserLocation(UserLocation.BATTLE);
-        lobby.battle = new BattlefieldPlayerController(lobby, bModel, data.teamType);
-        lobby.battle.statistic = statistic;
-        lobby.disconnectListener.addListener(lobby.battle);
-        lobby.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
-        //lobby.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false, lobby.getLocalUser().getGarage()));
+        boolean prepared = false;
+        synchronized (bModel.getStateLock()) {
+            if (this.playersForAutoEntry.get(nickname) == data
+                    && !bModel.isDestroyed()
+                    && bModel.players != null
+                    && bModel.battleInfo != null) {
+                this.playersForAutoEntry.remove(nickname, data);
+                PlayerStatistic statistic = data.statistic;
+                BattleInfo battleInfo = bModel.battleInfo;
+                lobby.getLocalUser().setUserLocation(UserLocation.BATTLE);
+                lobby.battle = new BattlefieldPlayerController(lobby, bModel, data.teamType);
+                lobby.battle.statistic = statistic;
+                lobby.disconnectListener.addListener(lobby.battle);
+                lobby.send(Type.BATTLE, "init_battle_model", JSONUtils.parseBattleModelInfo(battleInfo, false));
+                prepared = true;
+            } else {
+                this.playersForAutoEntry.remove(nickname, data);
+            }
+        }
+        if (!prepared) {
+            this.transmitToLobby(lobby);
+        }
     }
 
     private void transmitToLobby(LobbyManager lobby) {
@@ -97,39 +157,65 @@ public class AutoEntryServices {
     }
 
     public boolean needEnterToBattle(User user) {
-        return this.playersForAutoEntry.get(user.getNickname()) != null;
+        return user != null && this.playersForAutoEntry.get(user.getNickname()) != null;
     }
 
     public void userExit(BattlefieldPlayerController player) {
-        Data data = new Data(this, this);
-        data.battle = player.battle;
-        data.statistic = player.statistic;
-        data.createdTime = System.currentTimeMillis();
-        data.teamType = player.playerTeamType;
-        data.userId = player.getUser().getNickname();
-        this.playersForAutoEntry.put(player.getUser().getNickname(), data);
+        if (player == null || player.parentLobby == null || player.parentLobby.getLocalUser() == null
+                || player.battle == null || player.statistic == null) {
+            return;
+        }
+        BattlefieldModel battle = player.battle;
+        String nickname = player.getUser().getNickname();
+        synchronized (battle.getStateLock()) {
+            if (battle.isDestroyed() || battle.battleInfo == null || player.tank == null) {
+                return;
+            }
+            Data data = new Data(this, this);
+            data.battle = battle;
+            data.statistic = player.statistic;
+            data.createdTime = System.currentTimeMillis();
+            data.teamType = player.playerTeamType;
+            data.userId = nickname;
+            this.playersForAutoEntry.put(nickname, data);
+        }
     }
 
     public List<Data> getPlayersByBattle(BattlefieldModel battle) {
         ArrayList<Data> players = new ArrayList<Data>();
-        for (Data data : this.playersForAutoEntry.values()) {
-            if (data.battle == null || data.battle != battle) continue;
+        if (battle == null) {
+            return players;
+        }
+        for (Data data : new ArrayList<Data>(this.playersForAutoEntry.values())) {
+            if (data == null || data.battle == null || data.battle != battle) continue;
             players.add(data);
         }
         return players;
     }
 
     public void battleRestarted(BattlefieldModel battle) {
-        for (Data data : this.playersForAutoEntry.values()) {
-            if (data.battle == null || data.battle != battle) continue;
-            data.statistic.clear();
+        if (battle == null) {
+            return;
+        }
+        synchronized (battle.getStateLock()) {
+            if (battle.isDestroyed()) {
+                return;
+            }
+            for (Data data : new ArrayList<Data>(this.playersForAutoEntry.values())) {
+                if (data == null || data.battle == null || data.battle != battle || data.statistic == null) continue;
+                data.statistic.clear();
+            }
         }
     }
 
     public void battleDisposed(BattlefieldModel battle) {
-        for (Data data : this.playersForAutoEntry.values()) {
-            if (data.battle == null || data.battle != battle) continue;
-            this.playersForAutoEntry.remove(data.userId);
+        if (battle == null) {
+            return;
+        }
+        for (Data data : new ArrayList<Data>(this.playersForAutoEntry.values())) {
+            if (data == null || data.userId == null || data.battle == null || data.battle != battle) continue;
+            this.playersForAutoEntry.remove(data.userId, data);
+            data.battle = null;
         }
     }
 

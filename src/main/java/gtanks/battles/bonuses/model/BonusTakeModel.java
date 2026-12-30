@@ -73,9 +73,14 @@ public class BonusTakeModel {
     }
 
     private void activateDrop(Effect effect, BattlefieldPlayerController player) {
+        if (player == null || player.tank == null || player.battle == null || player.battle.isDestroyed()) {
+            return;
+        }
         if (!player.tank.isUsedEffect(effect.getEffectType())) {
             effect.activate(player, false, player.tank.position);
-            player.battle.sendToAllPlayers(Type.BATTLE, "enable_effect", player.getUser().getNickname(), String.valueOf(effect.getID()), effect.getEffectType() == EffectType.HEALTH ? String.valueOf(10000) : String.valueOf(40000));
+            if (player.battle != null && !player.battle.isDestroyed()) {
+                player.battle.sendToAllPlayers(Type.BATTLE, "enable_effect", player.getUser().getNickname(), String.valueOf(effect.getID()), effect.getEffectType() == EffectType.HEALTH ? String.valueOf(10000) : String.valueOf(40000));
+            }
         }
     }
 }

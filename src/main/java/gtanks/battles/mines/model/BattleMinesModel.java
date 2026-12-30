@@ -39,11 +39,27 @@ public class BattleMinesModel {
     }
 
     public void sendMines(BattlefieldPlayerController player) {
-        player.send(Type.BATTLE, INIT_MINES_COMMAND, JSONUtils.parseInitMinesComand(this.mines));
+        if (player == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed()) {
+                return;
+            }
+            player.send(Type.BATTLE, INIT_MINES_COMMAND, JSONUtils.parseInitMinesComand(this.mines));
+        }
     }
 
     public void sendMines(SpectatorController spectator) {
-        spectator.sendCommand(Type.BATTLE, INIT_MINES_COMMAND, JSONUtils.parseInitMinesComand(this.mines));
+        if (spectator == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed()) {
+                return;
+            }
+            spectator.sendCommand(Type.BATTLE, INIT_MINES_COMMAND, JSONUtils.parseInitMinesComand(this.mines));
+        }
     }
 
     public void initModel(BattlefieldPlayerController player) {
@@ -61,43 +77,66 @@ public class BattleMinesModel {
     }
 
     public void tryPutMine(BattlefieldPlayerController player, Vector3 pos) {
-        ServerMine mine = new ServerMine();
-        mine.setId(player.tank.id + "_" + this._incrationId);
-        mine.setOwner(player);
-        mine.setPosition(pos);
-        ArrayList<ServerMine> userMines = this.mines.get(player);
-        if (userMines == null) {
-            userMines = new ArrayList(List.of((Object)mine));
-            this.mines.put(player, userMines);
-        } else {
-            userMines.add(mine);
+        if (player == null || player.tank == null || pos == null) {
+            return;
         }
-        this.minesActivatorService.activate(this.bfModel, mine);
-        ++this._incrationId;
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || player.battle != this.bfModel) {
+                return;
+            }
+            ServerMine mine = new ServerMine();
+            mine.setId(player.tank.id + "_" + this._incrationId);
+            mine.setOwner(player);
+            mine.setPosition(pos);
+            ArrayList<ServerMine> userMines = this.mines.get(player);
+            if (userMines == null) {
+                userMines = new ArrayList(List.of((Object)mine));
+                this.mines.put(player, userMines);
+            } else {
+                userMines.add(mine);
+            }
+            this.minesActivatorService.activate(this.bfModel, mine);
+            ++this._incrationId;
+        }
     }
 
     public void playerDied(BattlefieldPlayerController player) {
-        ArrayList<ServerMine> _mines = this.mines.get(player);
-        if (_mines != null) {
-            _mines.clear();
-            this.bfModel.sendToAllPlayers(Type.BATTLE, REMOVE_MINES_COMMAND, player.tank.id);
+        if (player == null || player.tank == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            ArrayList<ServerMine> _mines = this.mines.get(player);
+            if (_mines != null) {
+                _mines.clear();
+                if (!this.bfModel.isDestroyed() && this.bfModel.battleInfo != null) {
+                    this.bfModel.sendToAllPlayers(Type.BATTLE, REMOVE_MINES_COMMAND, player.tank.id);
+                }
+            }
         }
     }
 
     public void hitMine(BattlefieldPlayerController whoHiter, String mineId) {
-        BattlefieldPlayerController mineOwner = null;
-        block0: for (ArrayList<ServerMine> serverMines : this.mines.values()) {
-            for (int i = 0; i < serverMines.size(); ++i) {
-                ServerMine _mine = serverMines.get(i);
-                if (!_mine.getId().equals(mineId)) continue;
-                mineOwner = _mine.getOwner();
-                serverMines.remove(i);
-                continue block0;
-            }
+        if (whoHiter == null || whoHiter.tank == null || mineId == null) {
+            return;
         }
-        this.bfModel.sendToAllPlayers(Type.BATTLE, HIT_MINE_COMMAND, mineId, whoHiter.tank.id);
-        if (mineOwner != null) {
-            this.bfModel.tanksKillModel.damageTank(whoHiter, mineOwner, RandomUtils.getRandom(minDamage, maxDamage), false);
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.tanksKillModel == null) {
+                return;
+            }
+            BattlefieldPlayerController mineOwner = null;
+            block0: for (ArrayList<ServerMine> serverMines : this.mines.values()) {
+                for (int i = 0; i < serverMines.size(); ++i) {
+                    ServerMine _mine = serverMines.get(i);
+                    if (!_mine.getId().equals(mineId)) continue;
+                    mineOwner = _mine.getOwner();
+                    serverMines.remove(i);
+                    continue block0;
+                }
+            }
+            this.bfModel.sendToAllPlayers(Type.BATTLE, HIT_MINE_COMMAND, mineId, whoHiter.tank.id);
+            if (mineOwner != null) {
+                this.bfModel.tanksKillModel.damageTank(whoHiter, mineOwner, RandomUtils.getRandom(minDamage, maxDamage), false);
+            }
         }
     }
 

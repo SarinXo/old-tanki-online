@@ -44,71 +44,90 @@ implements Destroyable {
         this.QUARTZ_NAME = "TankKillModel " + this.hashCode() + " battle=" + this.battleInfo.battleId;
     }
 
-    public synchronized void damageTank(BattlefieldPlayerController controller, BattlefieldPlayerController damager, float damage, boolean considerDD) {
-        if (controller == null || damager == null) {
-            return;
-        }
-        Tank tank = controller.tank;
-        if (tank.state.equals("newcome") || tank.state.equals("suicide")) {
-            return;
-        }
-        if (this.bfModel.battleInfo.team && controller != damager && controller.playerTeamType.equals(damager.playerTeamType) && !this.bfModel.battleInfo.friendlyFire) {
-            return;
-        }
-        Integer resistance = controller.tank.getColormap().getResistance(damager.tank.getWeapon().getEntity().getType());
-        damage = WeaponUtils.calculateDamageWithResistance(damage, resistance == null ? 0 : resistance);
-        if (tank.isUsedEffect(EffectType.ARMOR)) {
-            damage /= 2.0f;
-        }
-        if (damager.tank.isUsedEffect(EffectType.DAMAGE) && considerDD) {
-            damage *= 2.0f;
-        }
-        DamageTankData lastDamage = tank.lastDamagers.get(damager);
-        DamageTankData damageData = new DamageTankData();
-        damageData.damage = damage;
-        damageData.timeDamage = System.currentTimeMillis();
-        damageData.damager = damager;
-        if (lastDamage != null) {
-            damageData.damage += lastDamage.damage;
-        }
-        if (damager.tank.isUsedEffect(EffectType.DAMAGE) && considerDD) {
-            damageData.damage /= 2.0f;
-        }
-        if (controller != damager) {
-            tank.lastDamagers.put(damager, damageData);
-        }
-        tank.health -= WeaponUtils.calculateHealth(tank, damage);
-        this.changeHealth(tank, tank.health);
-        if (tank.health <= 0) {
-            tank.health = 0;
-            this.killTank(controller, damager);
+    public void damageTank(BattlefieldPlayerController controller, BattlefieldPlayerController damager, float damage, boolean considerDD) {
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null
+                    || controller == null || damager == null || controller.tank == null || damager.tank == null) {
+                return;
+            }
+            Tank tank = controller.tank;
+            if (tank.state.equals("newcome") || tank.state.equals("suicide")) {
+                return;
+            }
+            if (this.bfModel.battleInfo.team && controller != damager && controller.playerTeamType.equals(damager.playerTeamType) && !this.bfModel.battleInfo.friendlyFire) {
+                return;
+            }
+            Integer resistance = controller.tank.getColormap().getResistance(damager.tank.getWeapon().getEntity().getType());
+            damage = WeaponUtils.calculateDamageWithResistance(damage, resistance == null ? 0 : resistance);
+            if (tank.isUsedEffect(EffectType.ARMOR)) {
+                damage /= 2.0f;
+            }
+            if (damager.tank.isUsedEffect(EffectType.DAMAGE) && considerDD) {
+                damage *= 2.0f;
+            }
+            DamageTankData lastDamage = tank.lastDamagers.get(damager);
+            DamageTankData damageData = new DamageTankData();
+            damageData.damage = damage;
+            damageData.timeDamage = System.currentTimeMillis();
+            damageData.damager = damager;
+            if (lastDamage != null) {
+                damageData.damage += lastDamage.damage;
+            }
+            if (damager.tank.isUsedEffect(EffectType.DAMAGE) && considerDD) {
+                damageData.damage /= 2.0f;
+            }
+            if (controller != damager) {
+                tank.lastDamagers.put(damager, damageData);
+            }
+            tank.health -= WeaponUtils.calculateHealth(tank, damage);
+            this.changeHealth(tank, tank.health);
+            if (tank.health <= 0) {
+                tank.health = 0;
+                this.killTank(controller, damager);
+            }
         }
     }
 
     public boolean healPlayer(BattlefieldPlayerController healer, BattlefieldPlayerController target, float addHeal) {
-        Tank targetTank = target.tank;
-        if (targetTank.state.equals("newcome") || targetTank.state.equals("suicide")) {
-            return false;
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null
+                    || target == null || target.tank == null) {
+                return false;
+            }
+            Tank targetTank = target.tank;
+            if (targetTank.state.equals("newcome") || targetTank.state.equals("suicide")) {
+                return false;
+            }
+            if (targetTank.health >= 10000) {
+                return false;
+            }
+            targetTank.health += WeaponUtils.calculateHealth(targetTank, addHeal);
+            if (targetTank.health >= 10000) {
+                targetTank.health = 10000;
+            }
+            this.changeHealth(targetTank, targetTank.health);
+            return true;
         }
-        if (targetTank.health >= 10000) {
-            return false;
-        }
-        targetTank.health += WeaponUtils.calculateHealth(targetTank, addHeal);
-        if (targetTank.health >= 10000) {
-            targetTank.health = 10000;
-        }
-        this.changeHealth(targetTank, targetTank.health);
-        return true;
     }
 
     public void changeHealth(Tank tank, int value) {
-        if (tank != null) {
-            tank.health = value;
-            this.bfModel.sendToAllPlayers(Type.BATTLE, "change_health", tank.id, String.valueOf(tank.health));
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null) {
+                return;
+            }
+            if (tank != null) {
+                tank.health = value;
+                this.bfModel.sendToAllPlayers(Type.BATTLE, "change_health", tank.id, String.valueOf(tank.health));
+            }
         }
     }
 
-    public synchronized void killTank(BattlefieldPlayerController controller, BattlefieldPlayerController killer) {
+    public void killTank(BattlefieldPlayerController controller, BattlefieldPlayerController killer) {
+        synchronized (this.bfModel.getStateLock()) {
+        if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null
+                || controller == null || controller.tank == null) {
+            return;
+        }
         Tank tank = controller.tank;
         tank.state = "suicide";
         tank.getWeapon().stopFire();
@@ -224,10 +243,12 @@ implements Destroyable {
                 }
                 this.addFund(0.087 * (double)(killer.getUser().getRang() + 1) + 0.01);
             }
-            if (this.battleInfo.numKills > 0 && killer.statistic.getKills() >= (long)this.battleInfo.numKills) {
+            if (killer != null && this.battleInfo.numKills > 0
+                    && killer.statistic != null
+                    && killer.statistic.getKills() >= (long)this.battleInfo.numKills) {
                 this.restartBattle(false);
             }
-            if (controller.flag != null) {
+            if (controller.flag != null && this.bfModel.ctfModel != null) {
                 this.bfModel.ctfModel.dropFlag(controller, controller.tank.position);
             }
             if (this.bfModel.domModel != null) {
@@ -242,27 +263,43 @@ implements Destroyable {
                 }
             }
         }
-        this.bfModel.statistics.changeStatistic(controller);
-        this.bfModel.respawnPlayer(controller, false);
-        controller.tank.lastDamagers.clear();
+            if (this.bfModel.isDestroyed() || this.bfModel.players == null || controller.tank == null) {
+                return;
+            }
+            this.bfModel.statistics.changeStatistic(controller);
+            this.bfModel.respawnPlayer(controller, false);
+            controller.tank.lastDamagers.clear();
+        }
     }
 
     public void restartBattle(boolean timeLimitFinish) {
-        if (!this.battleEnded) {
-            if (!timeLimitFinish && this.battleInfo.time > 0) {
-                this.quartzService.deleteJob(this.bfModel.QUARTZ_NAME, BattlefieldModel.QUARTZ_GROUP);
+        if (this.bfModel == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null) {
+                return;
             }
-            this.calculatePrizes();
-            this.bfModel.battleFinish();
-            this.bfModel.sendToAllPlayers(Type.BATTLE, "battle_finish", JSONUtils.parseFishishBattle(this.bfModel.players, 10000));
-            this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, () -> {
-                this.bfModel.battleRestart();
-                this.battleEnded = false;
-            }, TimeType.MS, 10000L);
-            if (this.bfModel.domModel != null) {
-                this.bfModel.domModel.restartBattle();
+            if (!this.battleEnded) {
+                if (!timeLimitFinish && this.battleInfo.time > 0) {
+                    this.quartzService.deleteJob(this.bfModel.QUARTZ_NAME, BattlefieldModel.QUARTZ_GROUP);
+                }
+                this.calculatePrizes();
+                this.bfModel.battleFinish();
+                this.bfModel.sendToAllPlayers(Type.BATTLE, "battle_finish", JSONUtils.parseFishishBattle(this.bfModel.players, 10000));
+                this.quartzService.addJob(this.QUARTZ_NAME, QUARTZ_GROUP, () -> {
+                    synchronized (this.bfModel.getStateLock()) {
+                        if (!this.bfModel.isDestroyed()) {
+                            this.bfModel.battleRestart();
+                        }
+                        this.battleEnded = false;
+                    }
+                }, TimeType.MS, 10000L);
+                if (this.bfModel.domModel != null) {
+                    this.bfModel.domModel.restartBattle();
+                }
+                this.battleEnded = true;
             }
-            this.battleEnded = true;
         }
     }
 
@@ -290,9 +327,19 @@ implements Destroyable {
     }
 
     public void addFund(double value) {
-        this.battleFund += value * 2.0;
-        this.bfModel.sendToAllPlayers(Type.BATTLE, "change_fund", String.valueOf((int)this.battleFund));
-        this.bfModel.bonusesSpawnService.updatedFund();
+        if (this.bfModel == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.battleInfo == null || this.bfModel.players == null) {
+                return;
+            }
+            this.battleFund += value * 2.0;
+            this.bfModel.sendToAllPlayers(Type.BATTLE, "change_fund", String.valueOf((int)this.battleFund));
+            if (this.bfModel.bonusesSpawnService != null) {
+                this.bfModel.bonusesSpawnService.updatedFund();
+            }
+        }
     }
 
     public double getBattleFund() {
@@ -306,6 +353,7 @@ implements Destroyable {
     @Override
     public void destroy() {
         this.quartzService.deleteJob(this.QUARTZ_NAME, QUARTZ_GROUP);
+        this.battleEnded = false;
     }
 }
 

@@ -8,6 +8,7 @@ import gtanks.battles.tanks.Tank;
 import gtanks.battles.tanks.weapons.frezee.effects.TemperatureCalc;
 import gtanks.commands.Type;
 import gtanks.json.JSONUtils;
+import gtanks.system.timers.SystemTimerScheduler;
 
 public class FrezeeEffectModel {
     public float speed;
@@ -16,7 +17,7 @@ public class FrezeeEffectModel {
     private float power;
     private Tank tank;
     private BattlefieldModel bfModel;
-    private FrezeeTimer currFrezeeTimer;
+    private int resetGeneration = 0;
 
     public FrezeeEffectModel(float power, Tank tank, BattlefieldModel bfModel) {
         this.power = power;
@@ -43,54 +44,40 @@ public class FrezeeEffectModel {
         if (this.tank.turretRotationSpeed < 0.4f) {
             this.tank.turretRotationSpeed = 0.4f;
         }
-        if (this.currFrezeeTimer != null) {
-            this.currFrezeeTimer.stoped = true;
-        }
-        this.currFrezeeTimer = new FrezeeTimer();
-        this.currFrezeeTimer.start();
+        final int generation = ++this.resetGeneration;
+        SystemTimerScheduler.scheduleTask(() -> {
+            if (this.resetGeneration == generation && this.bfModel != null && !this.bfModel.isDestroyed() && this.tank != null) {
+                this.tank.speed = this.speed;
+                this.tank.turnSpeed = this.turnSpeed;
+                this.tank.turretRotationSpeed = this.turretRotationSpeed;
+                this.sendSpecData();
+                this.sendChangeTemperature(0.0);
+            }
+        }, 3000L);
         this.sendSpecData();
         this.sendChangeTemperature(TemperatureCalc.getTemperature(this.tank, this.speed, this.turnSpeed, this.turretRotationSpeed));
     }
 
     private void sendSpecData() {
+        if (this.bfModel == null || this.bfModel.isDestroyed()) {
+            return;
+        }
         this.bfModel.sendToAllPlayers(Type.BATTLE, "change_spec_tank", this.tank.id, JSONUtils.parseTankSpec(this.tank, false));
     }
 
     private void sendChangeTemperature(double value) {
+        if (this.bfModel == null || this.bfModel.isDestroyed()) {
+            return;
+        }
         this.bfModel.sendToAllPlayers(Type.BATTLE, "change_temperature_tank", this.tank.id, String.valueOf(value));
     }
 
     public void removeFrezeeEffect() {
+        ++this.resetGeneration;
         this.tank.speed = this.speed;
         this.tank.turnSpeed = this.turnSpeed;
         this.tank.turretRotationSpeed = this.turretRotationSpeed;
         this.sendSpecData();
         this.sendChangeTemperature(0.0);
     }
-
-    class FrezeeTimer
-    extends Thread {
-        public boolean stoped = false;
-
-        FrezeeTimer() {
-        }
-
-        @Override
-        public void run() {
-            this.setName("FREZEE TIMER THREAD " + String.valueOf(FrezeeEffectModel.this.tank));
-            try {
-                FrezeeTimer.sleep(3000L);
-            } catch (InterruptedException var2) {
-                var2.printStackTrace();
-            }
-            if (!this.stoped) {
-                FrezeeEffectModel.this.tank.speed = FrezeeEffectModel.this.speed;
-                FrezeeEffectModel.this.tank.turnSpeed = FrezeeEffectModel.this.turnSpeed;
-                FrezeeEffectModel.this.tank.turretRotationSpeed = FrezeeEffectModel.this.turretRotationSpeed;
-                FrezeeEffectModel.this.sendSpecData();
-                FrezeeEffectModel.this.sendChangeTemperature(0.0);
-            }
-        }
-    }
 }
-

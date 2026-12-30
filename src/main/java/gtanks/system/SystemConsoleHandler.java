@@ -6,6 +6,7 @@ package gtanks.system;
 import gtanks.battles.tanks.loaders.HullsFactory;
 import gtanks.battles.tanks.loaders.WeaponsFactory;
 import gtanks.services.PromocodeService;
+import gtanks.services.TanksServices;
 import gtanks.utils.ResourceUtils;
 import gtanks.logger.Logger;
 import gtanks.logger.Type;
@@ -50,6 +51,20 @@ extends Thread {
             }
             case "restart": {
                 serverRestartService.restart();
+                break;
+            }
+            case "setcry": {
+                if (spaceSplit.length != 3) {
+                    System.out.println("Usage: setcry <nickname> <value>");
+                    break;
+                }
+                try {
+                    int value = Integer.parseInt(spaceSplit[2]);
+                    System.out.println(TanksServices.getInstance().setCrystall(spaceSplit[1], value));
+                } catch (NumberFormatException ex) {
+                    System.out.println("Usage: setcry <nickname> <value> (value must be an integer)");
+                }
+                break;
             }
         }
     }
@@ -59,7 +74,7 @@ extends Thread {
     }
 
     private String getHelpString() {
-        return "rf - reload item's factories.\nonline - print current online.";
+        return "rf - reload item's factories.\nonline - print current online.\nsetcry <nickname> <value> - set player's crystals.";
     }
 
     @Override

@@ -93,7 +93,9 @@ implements IDisconnectListener {
 
     @Override
     public void onDisconnect() {
-        this.bfModel.spectatorModel.removeSpectator(this);
+        if (this.bfModel != null && this.bfModel.spectatorModel != null) {
+            this.bfModel.spectatorModel.removeSpectator(this);
+        }
     }
 }
 

@@ -5,6 +5,7 @@ package gtanks.rmi.tools.impl;
 
 import gtanks.logger.Logger;
 import gtanks.rmi.tools.ServerTools;
+import gtanks.services.TanksServices;
 import gtanks.services.annotations.ServicesInject;
 import gtanks.system.restart.ServerRestartService;
 import java.rmi.RemoteException;
@@ -24,6 +25,11 @@ implements ServerTools {
     @Override
     public void restart() throws RemoteException {
         this.serverRestartService.restart();
+    }
+
+    @Override
+    public String setCrystall(String nickname, int value) throws RemoteException {
+        return TanksServices.getInstance().setCrystall(nickname, value);
     }
 }
 

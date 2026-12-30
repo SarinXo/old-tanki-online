@@ -43,7 +43,7 @@ import gtanks.utils.ResourceUtils;
 import gtanks.utils.StringUtils;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 
@@ -58,7 +58,7 @@ public class BattlefieldModel {
     @ServicesInject(target=TanksServices.class)
     private TanksServices tanksServices = TanksServices.getInstance();
     public FastHashMap<String, BattlefieldPlayerController> players;
-    public HashMap<String, Bonus> activeBonuses;
+    public ConcurrentHashMap<String, Bonus> activeBonuses;
     public BattleInfo battleInfo;
     public int incration = 0;
     public boolean battleFinish = false;
@@ -76,6 +76,18 @@ public class BattlefieldModel {
     public BonusTakeModel bonusTakeModel;
     public BattleMinesModel battleMinesModel;
     public MapChecksumModel mapChecksumModel;
+    // Все изменения состояния танков и боевые рассылки должны идти под этим lock,
+    // иначе init_tank может быть отправлен с устаревшим state после activate_tank/spawn.
+    private final Object stateLock = new Object();
+    private volatile boolean destroyed = false;
+
+    public Object getStateLock() {
+        return this.stateLock;
+    }
+
+    public boolean isDestroyed() {
+        return this.destroyed;
+    }
 
     public BattlefieldModel(BattleInfo battleInfo) {
         this.battleInfo = battleInfo;
@@ -100,9 +112,9 @@ public class BattlefieldModel {
             this.domModel = new DominationModel(this);
         }
         this.players = new FastHashMap();
-        this.activeBonuses = new HashMap();
+        this.activeBonuses = new ConcurrentHashMap<String, Bonus>();
         this.bonusesSpawnService = new BonusesSpawnService(this);
-        new Thread(this.bonusesSpawnService).start();
+        this.bonusesSpawnService.start();
         BattlesGC.addBattleForRemove(this);
     }
 
@@ -116,53 +128,60 @@ public class BattlefieldModel {
     }
 
     public void battleRestart() {
-        if (this.battleInfo.team) {
-            this.sendToAllPlayers(Type.BATTLE, "change_team_scores", "RED", String.valueOf(this.battleInfo.scoreRed));
-            this.sendToAllPlayers(Type.BATTLE, "change_team_scores", "BLUE", String.valueOf(this.battleInfo.scoreBlue));
-        }
-        this.battleFinish = false;
-        for (BattlefieldPlayerController player : this.players.values()) {
-            if (player == null) continue;
-            player.statistic.clear();
-            player.clearEffects();
-            this.respawnPlayer(player, false);
-        }
-        long currentTimeMillis = System.currentTimeMillis();
-        int prepareTimeLeft = (int)((currentTimeMillis + (long)(this.battleInfo.time * 1000) - currentTimeMillis) / 1000L);
-        this.sendToAllPlayers(Type.BATTLE, "battle_restart", String.valueOf(prepareTimeLeft));
-        this.autoEntryServices.battleRestarted(this);
-        if (this.battleInfo.time > 0) {
-            this.startTimeBattle();
+        synchronized (this.stateLock) {
+            if (this.destroyed || this.battleInfo == null || this.players == null) {
+                return;
+            }
+            if (this.battleInfo.team) {
+                this.sendToAllPlayers(Type.BATTLE, "change_team_scores", "RED", String.valueOf(this.battleInfo.scoreRed));
+                this.sendToAllPlayers(Type.BATTLE, "change_team_scores", "BLUE", String.valueOf(this.battleInfo.scoreBlue));
+            }
+            this.battleFinish = false;
+            for (BattlefieldPlayerController player : this.players.values()) {
+                if (player == null) continue;
+                player.statistic.clear();
+                player.clearEffects();
+                this.respawnPlayer(player, false);
+            }
+            long currentTimeMillis = System.currentTimeMillis();
+            int prepareTimeLeft = (int)((currentTimeMillis + (long)(this.battleInfo.time * 1000) - currentTimeMillis) / 1000L);
+            this.sendToAllPlayers(Type.BATTLE, "battle_restart", String.valueOf(prepareTimeLeft));
+            this.autoEntryServices.battleRestarted(this);
+            if (this.battleInfo.time > 0) {
+                this.startTimeBattle();
+            }
         }
     }
 
     public void battleFinish() {
-        if (this.players == null) {
-            return;
-        }
-        this.battleFinish = true;
-        if (this.activeBonuses != null) {
-            this.activeBonuses.clear();
-        }
-        if (this.battleInfo.battleType.equals("CTF")) {
-            if (this.ctfModel.getBlueFlag().state == FlagState.TAKEN_BY && this.ctfModel.getBlueFlag().owner != null) {
-                this.ctfModel.getBlueFlag().owner.flag = null;
-                this.ctfModel.getBlueFlag().owner = null;
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null || this.destroyed) {
+                return;
             }
-            if (this.ctfModel.getRedFlag().state == FlagState.TAKEN_BY && this.ctfModel.getRedFlag().owner != null) {
-                this.ctfModel.getRedFlag().owner.flag = null;
-                this.ctfModel.getRedFlag().owner = null;
+            this.battleFinish = true;
+            if (this.activeBonuses != null) {
+                this.activeBonuses.clear();
             }
+            if (this.battleInfo.battleType.equals("CTF")) {
+                if (this.ctfModel.getBlueFlag().state == FlagState.TAKEN_BY && this.ctfModel.getBlueFlag().owner != null) {
+                    this.ctfModel.getBlueFlag().owner.flag = null;
+                    this.ctfModel.getBlueFlag().owner = null;
+                }
+                if (this.ctfModel.getRedFlag().state == FlagState.TAKEN_BY && this.ctfModel.getRedFlag().owner != null) {
+                    this.ctfModel.getRedFlag().owner.flag = null;
+                    this.ctfModel.getRedFlag().owner = null;
+                }
+            }
+            this.bonusesSpawnService.battleFinished();
+            this.tanksKillModel.setBattleFund(0);
+            this.battleInfo.scoreBlue = 0;
+            this.battleInfo.scoreRed = 0;
+            for (BattlefieldPlayerController player : this.players.values()) {
+                if (player == null) continue;
+                TankRespawnScheduler.cancelRespawn(player);
+            }
+            this.autoEntryServices.battleRestarted(this);
         }
-        this.bonusesSpawnService.battleFinished();
-        this.tanksKillModel.setBattleFund(0);
-        this.battleInfo.scoreBlue = 0;
-        this.battleInfo.scoreRed = 0;
-        for (BattlefieldPlayerController player : this.players.values()) {
-            if (player == null) continue;
-            TankRespawnScheduler.cancelRespawn(player);
-        }
-        this.autoEntryServices.battleRestarted(this);
     }
 
     public int getTimeLeft() {
@@ -185,66 +204,95 @@ public class BattlefieldModel {
         this.sendToAllPlayers(tank, Type.BATTLE, "stop_fire", tank.tank.id);
     }
 
-    public synchronized void onTakeBonus(BattlefieldPlayerController controller, String json) {
-        try {
-            JSONObject obj = (JSONObject)this.jsonParser.parse(json);
-            JSONObject posObj = (JSONObject)obj.get("real_tank_position");
-            String bonusId = (String)obj.get("bonus_id");
-            Vector3 realPosTank = new Vector3((float)((Double)posObj.get("x")).doubleValue(), (float)((Double)posObj.get("y")).doubleValue(), (float)((Double)posObj.get("z")).doubleValue());
-            Bonus bonus = this.activeBonuses.get(bonusId);
-            if (bonus == null) {
+    public void onTakeBonus(BattlefieldPlayerController controller, String json) {
+        synchronized (this.stateLock) {
+            if (this.activeBonuses == null || this.battleInfo == null || this.destroyed) {
                 return;
             }
-            if (this.bonusTakeModel.onTakeBonus(bonus, controller)) {
-                this.sendToAllPlayers(Type.BATTLE, "take_bonus_by", bonusId);
-                this.activeBonuses.remove(bonusId);
+            try {
+                JSONObject obj = (JSONObject)this.jsonParser.parse(json);
+                JSONObject posObj = (JSONObject)obj.get("real_tank_position");
+                String bonusId = (String)obj.get("bonus_id");
+                Vector3 realPosTank = new Vector3((float)((Double)posObj.get("x")).doubleValue(), (float)((Double)posObj.get("y")).doubleValue(), (float)((Double)posObj.get("z")).doubleValue());
+                Bonus bonus = this.activeBonuses.get(bonusId);
+                if (bonus == null) {
+                    return;
+                }
+                if (this.bonusTakeModel.onTakeBonus(bonus, controller)) {
+                    this.sendToAllPlayers(Type.BATTLE, "take_bonus_by", bonusId);
+                    this.activeBonuses.remove(bonusId);
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
     }
 
     public void spawnBonus(Bonus bonus, int inc, int disappearingTime) {
-        if (bonus.position.x == 0.0f && bonus.position.y == 0.0f && bonus.position.z == 0.0f) {
-            return;
+        synchronized (this.stateLock) {
+            if (this.activeBonuses == null || this.battleInfo == null || this.destroyed) {
+                return;
+            }
+            if (bonus.position.x == 0.0f && bonus.position.y == 0.0f && bonus.position.z == 0.0f) {
+                return;
+            }
+            String id = StringUtils.concatStrings(bonus.type.toString(), "_", String.valueOf(inc));
+            this.activeBonuses.put(id, bonus);
+            BonusesScheduler.runRemoveTask(this, id, disappearingTime);
+            this.sendToAllPlayers(Type.BATTLE, "spawn_bonus", JSONUtils.parseBonusInfo(bonus, inc, disappearingTime));
         }
-        String id = StringUtils.concatStrings(bonus.type.toString(), "_", String.valueOf(inc));
-        this.activeBonuses.put(id, bonus);
-        BonusesScheduler.runRemoveTask(this, id, disappearingTime);
-        this.sendToAllPlayers(Type.BATTLE, "spawn_bonus", JSONUtils.parseBonusInfo(bonus, inc, disappearingTime));
+    }
+
+    public void suicide(BattlefieldPlayerController controller) {
+        synchronized (this.stateLock) {
+            if (controller == null || controller.tank == null || controller.battle != this
+                    || this.players == null || this.battleInfo == null || this.destroyed) {
+                return;
+            }
+            if ("active".equals(controller.tank.state)) {
+                this.respawnPlayer(controller, true);
+            }
+        }
     }
 
     public void respawnPlayer(BattlefieldPlayerController controller, boolean kill) {
-        if (this.battleFinish) {
-            return;
-        }
-        controller.send(Type.BATTLE, "local_user_killed");
-        this.battleMinesModel.playerDied(controller);
-        if (kill) {
-            controller.clearEffects();
-            this.sendToAllPlayers(Type.BATTLE, "kill_tank", controller.tank.id, "suicide");
-            controller.statistic.addDeaths();
-            controller.getUser().setDeaths(controller.getUser().getDeaths() + 1);
-            this.tanksServices.updateRatingData(controller.parentLobby);
-            this.statistics.changeStatistic(controller);
-            if (this.ctfModel != null && controller.flag != null) {
-                this.ctfModel.dropFlag(controller, controller.tank.position);
+        synchronized (this.stateLock) {
+            if (this.battleFinish || this.players == null || this.battleInfo == null || this.destroyed
+                    || controller == null || controller.tank == null) {
+                return;
             }
+            controller.send(Type.BATTLE, "local_user_killed");
+            this.battleMinesModel.playerDied(controller);
+            if (kill) {
+                controller.clearEffects();
+                this.sendToAllPlayers(Type.BATTLE, "kill_tank", controller.tank.id, "suicide");
+                controller.statistic.addDeaths();
+                controller.getUser().setDeaths(controller.getUser().getDeaths() + 1);
+                this.tanksServices.updateRatingData(controller.parentLobby);
+                this.statistics.changeStatistic(controller);
+                if (this.ctfModel != null && controller.flag != null) {
+                    this.ctfModel.dropFlag(controller, controller.tank.position);
+                }
+            }
+            controller.tank.state = "suicide";
+            TankRespawnScheduler.startRespawn(controller, false);
         }
-        controller.tank.state = "suicide";
-        TankRespawnScheduler.startRespawn(controller, false);
     }
 
     public void moveTank(BattlefieldPlayerController controller) {
-        String json = JSONUtils.parseMoveCommand(controller);
-        this.sendToAllPlayers(controller, Type.BATTLE, "move", json);
+        synchronized (this.stateLock) {
+            String json = JSONUtils.parseMoveCommand(controller);
+            this.sendToAllPlayers(controller, Type.BATTLE, "move", json);
+        }
     }
 
     public void spawnPlayer(BattlefieldPlayerController controller) {
-        if (this.battleFinish) {
-            return;
+        synchronized (this.stateLock) {
+            if (this.battleFinish) {
+                return;
+            }
+            TankRespawnScheduler.startRespawn(controller, true);
         }
-        TankRespawnScheduler.startRespawn(controller, true);
     }
 
     public void setupTank(BattlefieldPlayerController controller) {
@@ -252,68 +300,86 @@ public class BattlefieldModel {
     }
 
     public void addPlayer(BattlefieldPlayerController controller) {
-        this.setupTank(controller);
-        this.players.put(controller.tank.id, controller);
-        ++this.incration;
-        BattlesGC.cancelRemoving(this);
+        synchronized (this.stateLock) {
+            if (this.destroyed || this.players == null || this.battleInfo == null || controller == null || controller.tank == null) {
+                return;
+            }
+            this.setupTank(controller);
+            this.players.put(controller.tank.id, controller);
+            ++this.incration;
+            BattlesGC.cancelRemoving(this);
+        }
     }
 
     public void removeUser(BattlefieldPlayerController controller, boolean cache) {
-        controller.clearEffects();
-        this.battleMinesModel.playerDied(controller);
-        this.players.remove(controller.parentLobby.getLocalUser().getNickname(), controller);
-        if (!cache) {
-            if (!this.battleInfo.team) {
-                --BattlesList.getBattleInfoById((String)this.battleInfo.battleId).countPeople;
-            } else if (controller.playerTeamType.equals("RED")) {
-                --BattlesList.getBattleInfoById((String)this.battleInfo.battleId).redPeople;
-            } else {
-                --BattlesList.getBattleInfoById((String)this.battleInfo.battleId).bluePeople;
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null || controller == null || controller.tank == null) {
+                return;
             }
-        }
-        if (this.ctfModel != null && controller.flag != null) {
-            this.ctfModel.dropFlag(controller, controller.tank.position);
-        }
-        if (this.domModel != null) {
-            String pointId = null;
-            for (DominationPoint point : this.domModel.getPoints()) {
-                if (!point.getUserIds().contains(controller.getUser().getNickname())) continue;
-                pointId = point.getId();
-                break;
+            TankRespawnScheduler.cancelRespawn(controller);
+            controller.clearEffects();
+            this.battleMinesModel.playerDied(controller);
+            this.players.remove(controller.parentLobby.getLocalUser().getNickname(), controller);
+            if (!cache) {
+                BattleInfo battleInfo = BattlesList.getBattleInfoById(this.battleInfo.battleId);
+                if (battleInfo != null) {
+                    if (!this.battleInfo.team) {
+                        --battleInfo.countPeople;
+                    } else if (controller.playerTeamType.equals("RED")) {
+                        --battleInfo.redPeople;
+                    } else {
+                        --battleInfo.bluePeople;
+                    }
+                }
             }
-            if (pointId != null) {
-                this.domModel.tankLeaveCapturingPoint(controller, pointId);
+            if (this.ctfModel != null && controller.flag != null) {
+                this.ctfModel.dropFlag(controller, controller.tank.position);
             }
-        }
-        this.sendToAllPlayers(Type.BATTLE, "remove_user", controller.tank.id);
-        if (this.players.size() == 0) {
-            BattlesGC.addBattleForRemove(this);
+            if (this.domModel != null) {
+                String pointId = null;
+                for (DominationPoint point : this.domModel.getPoints()) {
+                    if (!point.getUserIds().contains(controller.getUser().getNickname())) continue;
+                    pointId = point.getId();
+                    break;
+                }
+                if (pointId != null) {
+                    this.domModel.tankLeaveCapturingPoint(controller, pointId);
+                }
+            }
+            this.sendToAllPlayers(Type.BATTLE, "remove_user", controller.tank.id);
+            if (this.players.size() == 0) {
+                BattlesGC.addBattleForRemove(this);
+            }
         }
     }
 
     public void initLocalTank(BattlefieldPlayerController controller) {
-        if (controller.userInited) {
-            Logger.debug(controller.parentLobby.getLocalUser().getNickname() + " ANTICHEAT: user already exists in battle");
-            return;
+        synchronized (this.stateLock) {
+            if (controller.userInited || this.players == null || this.battleInfo == null) {
+                Logger.debug(controller.parentLobby.getLocalUser().getNickname() + " ANTICHEAT: user already exists in battle");
+                return;
+            }
+            // Пока lock удерживается, никакие spawn/activate/kill из других потоков
+            // не могут вклиниться между init_tank и начальной рассылкой состояния.
+            controller.userInited = true;
+            Vector3 pos = SpawnManager.getSpawnState(this.battleInfo.map, controller.playerTeamType);
+            if (this.battleInfo.battleType.equals("CTF")) {
+                controller.send(Type.BATTLE, "init_ctf_model", JSONUtils.parseCTFModelData(this));
+            }
+            if (this.battleInfo.battleType.equals("DOM")) {
+                this.domModel.sendInitData(controller);
+            }
+            controller.send(Type.BATTLE, "init_gui_model", JSONUtils.parseBattleData(this));
+            controller.inventory.init();
+            this.battleMinesModel.initModel(controller);
+            this.battleMinesModel.sendMines(controller);
+            this.initWeaponsLightning(controller);
+            this.sendAllTanks(controller);
+            this.sendToAllPlayers(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, controller, controller.parentLobby.getLocalUser().getGarage(), pos, true, this.incration, controller.tank.id, controller.parentLobby.getLocalUser().getNickname(), controller.parentLobby.getLocalUser().getRang()));
+            this.statistics.changeStatistic(controller);
+            this.effectsModel.sendInitData(controller);
+            TankRespawnScheduler.startRespawn(controller, true);
         }
-        controller.userInited = true;
-        Vector3 pos = SpawnManager.getSpawnState(this.battleInfo.map, controller.playerTeamType);
-        if (this.battleInfo.battleType.equals("CTF")) {
-            controller.send(Type.BATTLE, "init_ctf_model", JSONUtils.parseCTFModelData(this));
-        }
-        if (this.battleInfo.battleType.equals("DOM")) {
-            this.domModel.sendInitData(controller);
-        }
-        controller.send(Type.BATTLE, "init_gui_model", JSONUtils.parseBattleData(this));
-        controller.inventory.init();
-        this.battleMinesModel.initModel(controller);
-        this.battleMinesModel.sendMines(controller);
-        this.initWeaponsLightning(controller);
-        this.sendAllTanks(controller);
-        this.sendToAllPlayers(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, controller, controller.parentLobby.getLocalUser().getGarage(), pos, true, this.incration, controller.tank.id, controller.parentLobby.getLocalUser().getNickname(), controller.parentLobby.getLocalUser().getRang()));
-        this.statistics.changeStatistic(controller);
-        this.effectsModel.sendInitData(controller);
-        this.spawnPlayer(controller);
     }
 
     public void sendUserLogMessage(String idUser, String message) {
@@ -330,77 +396,152 @@ public class BattlefieldModel {
     }
 
     public void sendAllTanks(BattlefieldPlayerController controller) {
-        for (BattlefieldPlayerController player : this.players.values()) {
-            if (player == controller || !player.userInited) continue;
-            controller.send(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
-            this.statistics.changeStatistic(player);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            for (BattlefieldPlayerController player : this.players.values()) {
+                if (player == controller || !player.userInited) continue;
+                controller.send(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+                this.statistics.changeStatistic(player);
+            }
         }
     }
 
     public void sendAllTanks(SpectatorController controller) {
-        for (BattlefieldPlayerController player : this.players.values()) {
-            if (!player.userInited) continue;
-            controller.sendCommand(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
-            this.statistics.changeStatistic(player);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            for (BattlefieldPlayerController player : this.players.values()) {
+                if (!player.userInited) continue;
+                controller.sendCommand(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, player, player.parentLobby.getLocalUser().getGarage(), player.tank.position, false, this.incration, player.tank.id, player.parentLobby.getLocalUser().getNickname(), player.parentLobby.getLocalUser().getRang()));
+                this.statistics.changeStatistic(player);
+            }
         }
     }
 
     public void activateTank(BattlefieldPlayerController player) {
-        player.tank.state = "active";
-        this.sendToAllPlayers(Type.BATTLE, "activate_tank", player.tank.id);
+        synchronized (this.stateLock) {
+            if (player == null || player.tank == null || this.players == null
+                    || this.players.get(player.tank.id) != player
+                    || !"newcome".equals(player.tank.state)) {
+                return;
+            }
+            player.tank.state = "active";
+            this.sendToAllPlayers(Type.BATTLE, "activate_tank", player.tank.id);
+        }
+    }
+
+    // Вызывается из TankRespawnScheduler под stateLock боя.
+    public Vector3 prepareRespawn(BattlefieldPlayerController player, boolean onlySpawn) {
+        synchronized (this.stateLock) {
+            if (player == null || player.tank == null || player.battle != this
+                    || this.players == null || this.battleInfo == null
+                    || this.players.get(player.tank.id) != player) {
+                return null;
+            }
+            Vector3 preparedPosition = SpawnManager.getSpawnState(this.battleInfo.map, player.playerTeamType);
+            if (!onlySpawn) {
+                player.tank.position = preparedPosition;
+            }
+            player.send(Type.BATTLE, "prepare_to_spawn", StringUtils.concatStrings(player.tank.id, ";", String.valueOf(preparedPosition.x), "@", String.valueOf(preparedPosition.y), "@", String.valueOf(preparedPosition.z), "@", String.valueOf(preparedPosition.rot)));
+            return preparedPosition;
+        }
+    }
+
+    // Вызывается из TankRespawnScheduler под stateLock боя.
+    public void spawnTank(BattlefieldPlayerController player, Vector3 preparedPosition) {
+        synchronized (this.stateLock) {
+            if (player == null || player.tank == null || player.battle != this
+                    || this.players == null || this.battleInfo == null
+                    || this.tanksKillModel == null
+                    || this.players.get(player.tank.id) != player) {
+                return;
+            }
+            // Сначала фиксируем состояние, только потом рассылаем spawn:
+            // иначе activate_tank может обогнать рассылку и быть перезаписан в newcome.
+            player.tank.state = "newcome";
+            this.tanksKillModel.changeHealth(player.tank, 10000);
+            this.sendToAllPlayers(Type.BATTLE, "spawn", JSONUtils.parseSpawnCommand(player, preparedPosition));
+        }
     }
 
     public BattlefieldPlayerController getPlayer(String id) {
-        return this.players.get(id);
+        FastHashMap<String, BattlefieldPlayerController> current = this.players;
+        return current == null ? null : current.get(id);
     }
 
     public void sendToAllPlayers(Type type, String ... args) {
-        if (this.players == null) {
-            return;
-        }
-        if (this.players.size() != 0) {
-            for (BattlefieldPlayerController player : this.players.values()) {
-                if (!player.userInited) continue;
-                player.send(type, args);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            if (this.players.size() != 0) {
+                for (BattlefieldPlayerController player : this.players.values()) {
+                    if (!player.userInited) continue;
+                    player.send(type, args);
+                }
+            }
+            SpectatorModel spectators = this.spectatorModel;
+            if (spectators != null) {
+                spectators.sendCommandToSpectators(type, args);
             }
         }
-        this.spectatorModel.sendCommandToSpectators(type, args);
     }
 
     public void sendToRedTeamPlayers(Type type, String ... args) {
-        if (this.players == null) {
-            return;
-        }
-        if (this.players.size() != 0) {
-            for (BattlefieldPlayerController player : this.players.values()) {
-                if (!player.playerTeamType.equals("RED") || !player.userInited) continue;
-                player.send(type, args);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            if (this.players.size() != 0) {
+                for (BattlefieldPlayerController player : this.players.values()) {
+                    if (!player.playerTeamType.equals("RED") || !player.userInited) continue;
+                    player.send(type, args);
+                }
+            }
+            SpectatorModel spectators = this.spectatorModel;
+            if (spectators != null) {
+                spectators.sendCommandToSpectators(type, args);
             }
         }
-        this.spectatorModel.sendCommandToSpectators(type, args);
     }
 
     public void sendToBlueTeamPlayers(Type type, String ... args) {
-        if (this.players == null) {
-            return;
-        }
-        if (this.players.size() != 0) {
-            for (BattlefieldPlayerController player : this.players.values()) {
-                if (!player.playerTeamType.equals("BLUE") || !player.userInited) continue;
-                player.send(type, args);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            if (this.players.size() != 0) {
+                for (BattlefieldPlayerController player : this.players.values()) {
+                    if (!player.playerTeamType.equals("BLUE") || !player.userInited) continue;
+                    player.send(type, args);
+                }
+            }
+            SpectatorModel spectators = this.spectatorModel;
+            if (spectators != null) {
+                spectators.sendCommandToSpectators(type, args);
             }
         }
-        this.spectatorModel.sendCommandToSpectators(type, args);
     }
 
     public void sendToAllPlayers(BattlefieldPlayerController other, Type type, String ... args) {
-        if (this.players.size() != 0) {
-            for (BattlefieldPlayerController player : this.players.values()) {
-                if (!player.userInited || player == other) continue;
-                player.send(type, args);
+        synchronized (this.stateLock) {
+            if (this.players == null || this.battleInfo == null) {
+                return;
+            }
+            if (this.players.size() != 0) {
+                for (BattlefieldPlayerController player : this.players.values()) {
+                    if (!player.userInited || player == other) continue;
+                    player.send(type, args);
+                }
+            }
+            SpectatorModel spectators = this.spectatorModel;
+            if (spectators != null) {
+                spectators.sendCommandToSpectators(type, args);
             }
         }
-        this.spectatorModel.sendCommandToSpectators(type, args);
     }
 
     public void cheatDetected(BattlefieldPlayerController player, Class<?> anticheat) {
@@ -417,21 +558,58 @@ public class BattlefieldModel {
     }
 
     public void setTank(BattlefieldPlayerController player, Tank newTank) {
-        this.players.get((Object)player.parentLobby.getLocalUser().getNickname()).tank = newTank;
+        synchronized (this.stateLock) {
+            if (this.players == null || player == null || player.parentLobby == null) {
+                return;
+            }
+            BattlefieldPlayerController current = this.players.get(player.parentLobby.getLocalUser().getNickname());
+            if (current != null) {
+                current.tank = newTank;
+            }
+        }
     }
 
     public void destroy() {
-        this.players.clear();
-        this.activeBonuses.clear();
-        this.quartzService.deleteJob(this.QUARTZ_NAME, QUARTZ_GROUP);
-        this.tanksKillModel.destroy();
-        this.tanksKillModel = null;
-        this.players = null;
-        this.activeBonuses = null;
-        this.battleInfo = null;
-        this.spectatorModel = null;
-        if (this.domModel != null) {
-            this.domModel.destroy();
+        synchronized (this.stateLock) {
+            if (this.destroyed) {
+                return;
+            }
+            this.destroyed = true;
+            BonusesScheduler.cancelAllTasks(this);
+            if (this.bonusesSpawnService != null) {
+                this.bonusesSpawnService.stop();
+            }
+            if (this.botkill != null) {
+                this.botkill.shutdown();
+            }
+            if (this.players != null) {
+                this.players.clear();
+            }
+            if (this.activeBonuses != null) {
+                this.activeBonuses.clear();
+            }
+            this.quartzService.deleteJob(this.QUARTZ_NAME, QUARTZ_GROUP);
+            if (this.tanksKillModel != null) {
+                this.tanksKillModel.destroy();
+            }
+            this.tanksKillModel = null;
+            this.players = null;
+            this.activeBonuses = null;
+            this.battleInfo = null;
+            SpectatorModel spectators = this.spectatorModel;
+            this.spectatorModel = null;
+            if (spectators != null) {
+                spectators.clear();
+            }
+            if (this.domModel != null) {
+                this.domModel.destroy();
+                this.domModel = null;
+            }
+            if (this.ctfModel != null) {
+                this.ctfModel.destroy();
+                this.ctfModel = null;
+            }
+            this.autoEntryServices.battleDisposed(this);
         }
     }
 }

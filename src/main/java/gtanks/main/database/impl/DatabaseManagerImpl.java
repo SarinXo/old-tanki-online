@@ -19,6 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import javax.persistence.TypedQuery;
 import javax.persistence.criteria.CriteriaBuilder;
 import javax.persistence.criteria.CriteriaQuery;
@@ -34,10 +35,30 @@ public class DatabaseManagerImpl
 extends Thread
 implements DatabaseManager {
     private static final DatabaseManagerImpl instance = new DatabaseManagerImpl();
-    private final Map<String, User> cache = new TreeMap<String, User>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String, User> cache = new ConcurrentSkipListMap<String, User>(String.CASE_INSENSITIVE_ORDER);
 
     private DatabaseManagerImpl() {
         super("DatabaseManagerImpl THREAD");
+    }
+
+    private static void rollback(Transaction tx) {
+        if (tx != null) {
+            try {
+                if (tx.isActive()) {
+                    tx.rollback();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void closeQuietly(Session session) {
+        if (session != null) {
+            try {
+                session.close();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     @Override
@@ -49,20 +70,21 @@ implements DatabaseManager {
         Karma emptyKarma = new Karma();
         emptyKarma.setUserId(user.getNickname());
         Session session = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            Transaction tx = session.beginTransaction();
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
             this.removeOrphanAccountData(session, user.getNickname());
             session.save(user);
             session.save(garage);
             session.save(emptyKarma);
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
@@ -100,23 +122,24 @@ implements DatabaseManager {
     }
 
     private List<User> getAllUsersOrderedByRating() {
-        List usersFromDatabase = null;
+        List<User> usersFromDatabase = null;
         Session session = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
             CriteriaBuilder criteriaBuilder = session.getCriteriaBuilder();
             CriteriaQuery<User> criteriaQuery = criteriaBuilder.createQuery(User.class);
             Root<User> root = criteriaQuery.from(User.class);
             criteriaQuery.select(root).orderBy(criteriaBuilder.desc(root.get("rating")));
-            usersFromDatabase = session.createQuery((CriteriaQuery)criteriaQuery).getResultList();
-            session.getTransaction().commit();
+            usersFromDatabase = session.createQuery(criteriaQuery).getResultList();
+            tx.commit();
         } catch (Exception e) {
-            if (session != null && session.getTransaction() != null && session.getTransaction().isActive()) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
         return usersFromDatabase;
     }
@@ -125,22 +148,21 @@ implements DatabaseManager {
     public void update(Karma karma) {
         Session session = null;
         Transaction tx = null;
-        User user = null;
-        user = this.cache.get(karma.getUserId());
+        User user = this.cache.get(karma.getUserId());
         if (user != null) {
             user.setKarma(karma);
         }
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             session.update(karma);
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
@@ -149,16 +171,16 @@ implements DatabaseManager {
         Session session = null;
         Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             session.update(garage);
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
@@ -167,41 +189,40 @@ implements DatabaseManager {
         Session session = null;
         Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             session.update(user);
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
     @Override
     public User getUserById(String nickname) {
-        Session session = null;
-        Transaction tx = null;
-        User user = null;
-        user = this.getUserByIdFromCache(nickname);
+        User user = this.getUserByIdFromCache(nickname);
         if (user != null) {
             return user;
         }
+        Session session = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             Query query = session.createQuery("FROM User U WHERE U.nickname = :nickname");
             query.setString("nickname", nickname);
             user = (User)query.uniqueResult();
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
         return user;
     }
@@ -222,57 +243,46 @@ implements DatabaseManager {
     @Override
     public void setPlace(User user) {
         Session session = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
             int userRating = user.getRating();
-            TypedQuery query = session.createQuery("SELECT COUNT(*) FROM User U WHERE U.rating > :userRating", Long.class);
+            TypedQuery<Long> query = session.createQuery("SELECT COUNT(*) FROM User U WHERE U.rating > :userRating", Long.class);
             query.setParameter("userRating", (Object)userRating);
-            long userPlace = (Long)query.getSingleResult();
+            long userPlace = query.getSingleResult();
             user.setPlace((int)userPlace);
-            session.getTransaction().commit();
+            tx.commit();
         } catch (Exception e) {
-            if (session != null && session.getTransaction() != null && session.getTransaction().isActive()) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
     @Override
     public List<String> getUsernamesWithSameIP(String ipAddress) {
-        List<String> list;
-        block8: {
-            Session session = HibernateService.getSessionFactory().getCurrentSession();
-            try {
-                session.beginTransaction();
-                String sql = "SELECT nickname FROM users WHERE SUBSTRING(last_ip, 1, LOCATE(':', last_ip || ':') - 1) = :ip";
-                NativeQuery query = session.createSQLQuery(sql);
-                query.setParameter("ip", (Object)ipAddress);
-                List<String> usernames = query.list();
-                session.getTransaction().commit();
-                list = usernames;
-                if (session == null) break block8;
-            } catch (Throwable throwable) {
-                try {
-                    if (session != null) {
-                        try {
-                            session.close();
-                        } catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                } catch (Exception e) {
-                    RemoteDatabaseLogger.error("Error while fetching usernames with the same IP: " + e.getMessage());
-                    e.printStackTrace();
-                    return Collections.emptyList();
-                }
-            }
-            session.close();
+        Session session = null;
+        Transaction tx = null;
+        try {
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
+            String sql = "SELECT nickname FROM users WHERE SUBSTRING(last_ip, 1, LOCATE(':', last_ip || ':') - 1) = :ip";
+            NativeQuery query = session.createSQLQuery(sql);
+            query.setParameter("ip", (Object)ipAddress);
+            List<String> usernames = query.list();
+            tx.commit();
+            return usernames;
+        } catch (Exception e) {
+            DatabaseManagerImpl.rollback(tx);
+            RemoteDatabaseLogger.error("Error while fetching usernames with the same IP: " + e.getMessage());
+            e.printStackTrace();
+            return Collections.emptyList();
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
-        return list;
     }
 
     @Override
@@ -310,43 +320,43 @@ implements DatabaseManager {
         Transaction tx = null;
         Garage garage = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             Query query = session.createQuery("FROM Garage G WHERE G.userId = :nickname");
             query.setString("nickname", user.getNickname());
             garage = (Garage)query.uniqueResult();
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
         return garage;
     }
 
     @Override
     public Karma getKarmaByUser(User user) {
-        Session session = null;
-        Transaction tx = null;
-        Karma karma = null;
         if (user.getKarma() != null) {
             return user.getKarma();
         }
+        Session session = null;
+        Transaction tx = null;
+        Karma karma = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             Query query = session.createQuery("FROM Karma K WHERE K.userId = :nickname");
             query.setString("nickname", user.getNickname());
             karma = (Karma)query.uniqueResult();
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
         return karma;
     }
@@ -354,17 +364,21 @@ implements DatabaseManager {
     @Override
     public BlackIP getBlackIPbyAddress(String address) {
         Session session = null;
+        Transaction tx = null;
         List blackIPs = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            session.beginTransaction();
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
             Query query = session.createQuery("FROM BlackIP B WHERE B.ip = :ip");
             query.setString("ip", address);
             blackIPs = query.list();
-            session.getTransaction().commit();
+            tx.commit();
         } catch (Exception e) {
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
         if (blackIPs != null && !blackIPs.isEmpty()) {
             return (BlackIP)blackIPs.get(0);
@@ -374,22 +388,22 @@ implements DatabaseManager {
 
     @Override
     public void register(BlackIP blackIP) {
-        Session session = null;
-        Transaction tx = null;
         if (this.getBlackIPbyAddress(blackIP.getIp()) != null) {
             return;
         }
+        Session session = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             session.saveOrUpdate(blackIP);
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
@@ -398,18 +412,18 @@ implements DatabaseManager {
         Session session = null;
         Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             Query query = session.createQuery("DELETE FROM BlackIP B WHERE B.ip = :ip");
             query.setParameter("ip", (Object)blackIP.getIp());
             query.executeUpdate();
             tx.commit();
         } catch (Exception e) {
-            if (session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
@@ -418,29 +432,35 @@ implements DatabaseManager {
         Session session = null;
         Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
+            session = HibernateService.getSessionFactory().openSession();
             tx = session.beginTransaction();
             session.save(log);
             tx.commit();
         } catch (Exception e) {
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
     }
 
     @Override
     public List<LogObject> collectLogs() {
         Session session = null;
-        List logs = null;
+        Transaction tx = null;
         try {
-            session = HibernateService.getSessionFactory().getCurrentSession();
-            Transaction tx = session.beginTransaction();
-            logs = session.createCriteria(LogObject.class).list();
+            session = HibernateService.getSessionFactory().openSession();
+            tx = session.beginTransaction();
+            List<LogObject> logs = session.createCriteria(LogObject.class).list();
             tx.commit();
+            return logs;
         } catch (Exception e) {
+            DatabaseManagerImpl.rollback(tx);
             e.printStackTrace();
             RemoteDatabaseLogger.error(e);
             return null;
+        } finally {
+            DatabaseManagerImpl.closeQuietly(session);
         }
-        return logs;
     }
 }

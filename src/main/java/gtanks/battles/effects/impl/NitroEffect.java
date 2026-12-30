@@ -3,6 +3,7 @@
  */
 package gtanks.battles.effects.impl;
 
+import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
 import gtanks.battles.effects.Effect;
 import gtanks.battles.effects.EffectType;
@@ -10,50 +11,81 @@ import gtanks.battles.effects.activator.EffectActivatorService;
 import gtanks.battles.tanks.math.Vector3;
 import gtanks.commands.Type;
 import gtanks.json.JSONUtils;
-import gtanks.services.annotations.ServicesInject;
-import java.util.ArrayList;
-import java.util.TimerTask;
+import java.util.concurrent.ScheduledFuture;
 
 public class NitroEffect
-extends TimerTask
 implements Effect {
     private static final String CHANGE_TANK_SPEC_COMAND = "change_spec_tank";
-    @ServicesInject(target=EffectActivatorService.class)
-    private EffectActivatorService effectActivatorService = EffectActivatorService.getInstance();
+    private final EffectActivatorService effectActivatorService = EffectActivatorService.getInstance();
     private BattlefieldPlayerController player;
-    private boolean fromInventory;
+    private ScheduledFuture<?> task;
     private boolean deactivated;
 
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
     @Override
     public void activate(BattlefieldPlayerController player, boolean fromInventory, Vector3 tankPos) {
-        ArrayList<Effect> arrayList;
-        this.fromInventory = fromInventory;
-        this.player = player;
-        ArrayList<Effect> arrayList2 = arrayList = player.tank.activeEffects;
-        synchronized (arrayList2) {
-            player.tank.activeEffects.add(this);
+        if (player == null || player.tank == null || player.battle == null) {
+            return;
         }
-        player.tank.speed = this.addPercent(player.tank.speed, 30);
-        player.battle.sendToAllPlayers(Type.BATTLE, CHANGE_TANK_SPEC_COMAND, player.tank.id, JSONUtils.parseTankSpec(player.tank, true));
-        this.effectActivatorService.activateEffect(this, this.fromInventory ? 60000L : 40000L);
+        this.player = player;
+        BattlefieldModel battle = player.battle;
+        synchronized (battle.getStateLock()) {
+            if (battle.isDestroyed() || player.tank == null) {
+                return;
+            }
+            this.deactivated = false;
+            player.tank.activeEffects.add(this);
+            player.tank.speed = this.addPercent(player.tank.speed, 30);
+            battle.sendToAllPlayers(Type.BATTLE, CHANGE_TANK_SPEC_COMAND, player.tank.id, JSONUtils.parseTankSpec(player.tank, true));
+            this.task = this.effectActivatorService.activateEffect(this::timeout, fromInventory ? 60000L : 40000L);
+        }
+    }
+
+    private void timeout() {
+        BattlefieldPlayerController current = this.player;
+        if (current == null || current.battle == null) {
+            return;
+        }
+        synchronized (current.battle.getStateLock()) {
+            if (!this.deactivated) {
+                this.deactivate();
+            }
+        }
     }
 
     @Override
     public void deactivate() {
-        this.deactivated = true;
-        this.player.tank.activeEffects.remove(this);
-        this.player.battle.sendToAllPlayers(Type.BATTLE, "disnable_effect", this.player.getUser().getNickname(), String.valueOf(this.getID()));
-        this.player.tank.speed = this.player.tank.getHull().speed;
-        this.player.battle.sendToAllPlayers(Type.BATTLE, CHANGE_TANK_SPEC_COMAND, this.player.tank.id, JSONUtils.parseTankSpec(this.player.tank, true));
+        BattlefieldPlayerController current = this.player;
+        if (current == null || current.battle == null) {
+            this.deactivated = true;
+            this.cancelTask();
+            if (current != null && current.tank != null) {
+                current.tank.activeEffects.remove(this);
+            }
+            return;
+        }
+        BattlefieldModel battle = current.battle;
+        synchronized (battle.getStateLock()) {
+            if (this.deactivated) {
+                return;
+            }
+            this.deactivated = true;
+            this.cancelTask();
+            if (current.tank != null) {
+                current.tank.activeEffects.remove(this);
+                if (!battle.isDestroyed()) {
+                    battle.sendToAllPlayers(Type.BATTLE, "disnable_effect", current.getUser().getNickname(), String.valueOf(this.getID()));
+                    current.tank.speed = current.tank.getHull().speed;
+                    battle.sendToAllPlayers(Type.BATTLE, CHANGE_TANK_SPEC_COMAND, current.tank.id, JSONUtils.parseTankSpec(current.tank, true));
+                }
+            }
+        }
     }
 
-    @Override
-    public void run() {
-        if (!this.deactivated) {
-            this.deactivate();
+    private void cancelTask() {
+        ScheduledFuture<?> current = this.task;
+        this.task = null;
+        if (current != null) {
+            current.cancel(false);
         }
     }
 
@@ -76,4 +108,3 @@ implements Effect {
         return 60000;
     }
 }
-

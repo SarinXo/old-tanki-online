@@ -277,3 +277,23 @@ type;arg1;arg2;...;end~
 - XML карты в `src/main/resources/data/maps/`
 - конфиг карты в `src/main/resources/data/json/mapsConfig.json`
 - парсер: `gtanks.battles.maps.MapsLoader`
+
+### Администрирование: установить кристаллы игроку
+Команда `setcry` устанавливает точное значение кристаллов (не прибавляет):
+
+```text
+setcry <nickname> <value>
+```
+
+- **Консоль сервера** (где пишутся логи): ввести `setcry qwer 5000`.
+- **Внешний CLI через RMI** (работает, даже если у сервера нет интерактивного stdin):
+  ```powershell
+  java -cp target/server.jar gtanks.rmi.client.AdminCli setcry qwer 5000
+  ```
+- Логика: `TanksServices.setCrystall(nickname, value)`.
+  - Онлайн-игрок в лобби/гараже получает `lobby;add_crystall;<value>`.
+  - Онлайн-игрок в бою получает `battle;set_cry;<value>`.
+  - Значение сразу сохраняется в БД (не откатывается при выходе/рестарте).
+  - Офлайн-игроку значение сохраняется в БД и применится при следующем входе.
+  - Отрицательное значение и несуществующий ник отклоняются с сообщением.
+- RMI: `ServerTools.setCrystall(String, int)`, порт `1099`, имя `tools`.

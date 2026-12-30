@@ -8,22 +8,29 @@ import gtanks.battles.spectator.SpectatorController;
 import gtanks.battles.spectator.chat.SpectatorChatModel;
 import gtanks.commands.Type;
 import gtanks.system.BattlesGC;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class SpectatorModel {
-    private HashMap<String, SpectatorController> spectators;
+    private final ConcurrentHashMap<String, SpectatorController> spectators = new ConcurrentHashMap<String, SpectatorController>();
     private BattlefieldModel bfModel;
     private SpectatorChatModel chatModel;
 
     public SpectatorModel(BattlefieldModel bfModel) {
         this.bfModel = bfModel;
-        this.spectators = new HashMap();
         this.chatModel = new SpectatorChatModel(this);
     }
 
     public void addSpectator(SpectatorController spec) {
-        this.spectators.put(spec.getId(), spec);
-        BattlesGC.cancelRemoving(this.bfModel);
+        if (spec == null || this.bfModel == null) {
+            return;
+        }
+        synchronized (this.bfModel.getStateLock()) {
+            if (this.bfModel.isDestroyed() || this.bfModel.spectatorModel != this) {
+                return;
+            }
+            this.spectators.put(spec.getId(), spec);
+            BattlesGC.cancelRemoving(this.bfModel);
+        }
     }
 
     public String getSpectators() {
@@ -35,16 +42,30 @@ public class SpectatorModel {
     }
 
     public void removeSpectator(SpectatorController spec) {
-        this.spectators.remove(spec.getId());
+        if (spec == null) {
+            return;
+        }
         if (this.bfModel == null) {
+            this.spectators.remove(spec.getId());
             return;
         }
-        if (this.bfModel.players == null) {
-            return;
+        synchronized (this.bfModel.getStateLock()) {
+            this.spectators.remove(spec.getId());
+            if (this.bfModel.isDestroyed() || this.bfModel.players == null) {
+                return;
+            }
+            if (this.bfModel.players.values().isEmpty() && this.spectators.isEmpty()) {
+                BattlesGC.addBattleForRemove(this.bfModel);
+            }
         }
-        if (this.bfModel.players.size() == 0 && this.spectators.size() == 0) {
-            BattlesGC.addBattleForRemove(this.bfModel);
-        }
+    }
+
+    public boolean isEmpty() {
+        return this.spectators.isEmpty();
+    }
+
+    public void clear() {
+        this.spectators.clear();
     }
 
     public SpectatorChatModel getChatModel() {
@@ -61,4 +82,3 @@ public class SpectatorModel {
         }
     }
 }
-

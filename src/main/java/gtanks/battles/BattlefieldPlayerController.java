@@ -5,6 +5,7 @@ package gtanks.battles;
 
 import gtanks.battles.BattlefieldModel;
 import gtanks.battles.ctf.flags.FlagServer;
+import gtanks.battles.effects.Effect;
 import gtanks.battles.inventory.InventoryController;
 import gtanks.battles.tanks.Tank;
 import gtanks.battles.tanks.colormaps.ColormapsFactory;
@@ -15,6 +16,7 @@ import gtanks.battles.tanks.statistic.PlayerStatistic;
 import gtanks.commands.Command;
 import gtanks.json.JSONUtils;
 import gtanks.lobby.LobbyManager;
+import gtanks.lobby.battles.BattleInfo;
 import gtanks.logger.Logger;
 import gtanks.logger.Type;
 import gtanks.main.params.OnlineStats;
@@ -91,9 +93,7 @@ Comparable<BattlefieldPlayerController> {
                         break;
                     }
                     if (cmd.args[0].equals("suicide")) {
-                        if (this.tank.state.equals("active")) {
-                            this.battle.respawnPlayer(this, true);
-                        }
+                        this.battle.suicide(this);
                         break;
                     }
                     if (cmd.args[0].equals("move")) {
@@ -248,24 +248,46 @@ Comparable<BattlefieldPlayerController> {
     }
 
     public void clearEffects() {
-        while (this.tank.activeEffects.size() > 0) {
-            this.tank.activeEffects.get(0).deactivate();
+        if (this.tank == null || this.tank.activeEffects == null) {
+            return;
+        }
+        while (!this.tank.activeEffects.isEmpty()) {
+            Effect effect = this.tank.activeEffects.remove(0);
+            if (effect != null) {
+                effect.deactivate();
+            }
         }
     }
 
     public void destroy(boolean cache) {
-        this.battle.removeUser(this, cache);
-        if (!cache) {
-            this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, "remove_player_from_battle", JSONUtils.parseRemovePlayerComand(this));
-            if (!this.battle.battleInfo.team) {
-                this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", this.battle.battleInfo.battleId, ";", String.valueOf(this.battle.players.size())));
-            } else {
-                this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(this.battle.battleInfo));
-            }
+        BattlefieldModel currentBattle = this.battle;
+        if (currentBattle == null) {
+            this.parentLobby = null;
+            this.tank = null;
+            return;
         }
-        this.parentLobby = null;
-        this.battle = null;
-        this.tank = null;
+        String nickname = this.parentLobby != null && this.parentLobby.getLocalUser() != null
+                ? this.parentLobby.getLocalUser().getNickname()
+                : null;
+        synchronized (currentBattle.getStateLock()) {
+            currentBattle.removeUser(this, cache);
+            if (!cache) {
+                BattleInfo battleInfo = currentBattle.battleInfo;
+                if (battleInfo != null && nickname != null) {
+                    String battleId = battleInfo.battleId;
+                    this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, "remove_player_from_battle", JSONUtils.parseRemovePlayerComand(nickname, battleId));
+                    if (!battleInfo.team) {
+                        int size = currentBattle.players != null ? currentBattle.players.size() : 0;
+                        this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, StringUtils.concatStrings("update_count_users_in_dm_battle", ";", battleId, ";", String.valueOf(size)));
+                    } else {
+                        this.lobbysServices.sendCommandToAllUsers(gtanks.commands.Type.LOBBY, UserLocation.BATTLESELECT, "update_count_users_in_team_battle", JSONUtils.parseUpdateCoundPeoplesCommand(battleInfo));
+                    }
+                }
+            }
+            this.parentLobby = null;
+            this.battle = null;
+            this.tank = null;
+        }
     }
 
     public void send(gtanks.commands.Type type, String ... args) {

@@ -3,31 +3,38 @@
  */
 package gtanks.battles.ctf;
 
-import gtanks.battles.ctf.CTFModel;
 import gtanks.battles.ctf.flags.FlagServer;
+import gtanks.system.timers.SystemTimerScheduler;
+import java.util.concurrent.ScheduledFuture;
 
-public class FlagReturnTimer
-extends Thread {
-    public boolean stop = false;
-    private CTFModel ctfModel;
-    private FlagServer flag;
+public class FlagReturnTimer {
+    private final CTFModel ctfModel;
+    private final FlagServer flag;
+    private volatile boolean stopped;
+    private ScheduledFuture<?> future;
 
     public FlagReturnTimer(CTFModel ctfModel, FlagServer flag) {
-        super.setName("FlagReturnTimer THREAD");
         this.ctfModel = ctfModel;
         this.flag = flag;
     }
 
-    @Override
-    public void run() {
-        try {
-            FlagReturnTimer.sleep(20000L);
-            if (!this.stop) {
+    public void start() {
+        if (this.stopped) {
+            return;
+        }
+        this.future = SystemTimerScheduler.scheduleTask(() -> {
+            if (!this.stopped) {
                 this.ctfModel.returnFlag(null, this.flag);
             }
-        } catch (InterruptedException var2) {
-            var2.printStackTrace();
+        }, 20000L);
+    }
+
+    public void cancel() {
+        this.stopped = true;
+        ScheduledFuture<?> current = this.future;
+        this.future = null;
+        if (current != null) {
+            current.cancel(false);
         }
     }
 }
-
