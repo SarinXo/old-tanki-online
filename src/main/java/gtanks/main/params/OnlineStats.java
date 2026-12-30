@@ -11,31 +11,31 @@ public class OnlineStats {
     private static int battlesOnline;
     private static final ArrayList<Integer> stat;
 
-    public static int getOnline() {
+    public static synchronized int getOnline() {
         return online;
     }
 
-    public static int getInBattlesOnline() {
+    public static synchronized int getInBattlesOnline() {
         return battlesOnline;
     }
 
-    public static void addOnline() {
+    public static synchronized void addOnline() {
         stat.add(++online);
     }
 
-    public static void removeInBattleOnline() {
+    public static synchronized void removeInBattleOnline() {
         --battlesOnline;
     }
 
-    public static void addInBattleOnline() {
+    public static synchronized void addInBattleOnline() {
         ++battlesOnline;
     }
 
-    public static void removeOnline() {
+    public static synchronized void removeOnline() {
         --online;
     }
 
-    public static int getMaxOnline() {
+    public static synchronized int getMaxOnline() {
         return stat.size() == 0 ? 0 : Collections.max(stat);
     }
 

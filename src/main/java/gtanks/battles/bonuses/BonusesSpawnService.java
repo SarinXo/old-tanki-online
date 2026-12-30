@@ -13,12 +13,15 @@ import gtanks.system.timers.SystemTimerScheduler;
 import gtanks.utils.RandomUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.ScheduledFuture;
 
 public class BonusesSpawnService {
     private static final int DISAPPEARING_TIME_DROP = 30;
+    private static final int GOLD_SPAWN_DELAY_MIN = 10000;
+    private static final int GOLD_SPAWN_DELAY_MAX = 23000;
     public volatile BattlefieldModel battlefieldModel;
     private final Random random = new Random();
     private int inc = 0;
@@ -97,88 +100,157 @@ public class BonusesSpawnService {
                 }
                 int count = this.random.nextInt(4);
                 for (int i = 0; i < count; ++i) {
-                    this.spawnBonus(bonusType);
+                    if (!this.spawnBonus(bonusType)) {
+                        break;
+                    }
                 }
             }
         }
     }
 
-    public void spawnBonus(BonusType type) {
+    public boolean spawnBonus(BonusType type) {
         BattlefieldModel model = this.battlefieldModel;
         if (!this.isUsable(model)) {
-            return;
+            return false;
         }
         synchronized (model.getStateLock()) {
             if (!this.isUsable(model) || model.battleInfo.map == null) {
-                return;
+                return false;
             }
-            List<List> allRegions = Arrays.asList(model.battleInfo.map.goldsRegions, model.battleInfo.map.crystallsRegions, model.battleInfo.map.armorsRegions, model.battleInfo.map.damagesRegions, model.battleInfo.map.healthsRegions, model.battleInfo.map.nitrosRegions);
             switch (type) {
                 case GOLD: {
-                    if (model.battleInfo.map.goldsRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.goldsRegions.size());
-                    BonusRegion region = model.battleInfo.map.goldsRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.GOLD);
-                    model.spawnBonus(bonus, this.inc, 300);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.GOLD, model.battleInfo.map.goldsRegions, 300);
                 }
                 case GIFT: {
-                    ArrayList<List> availableRegions = new ArrayList<List>(allRegions);
-                    availableRegions.remove(model.battleInfo.map.goldsRegions);
-                    availableRegions.remove(model.battleInfo.map.crystallsRegions);
-                    ArrayList possibleRegions = new ArrayList();
-                    for (List regions : availableRegions) {
+                    if (model.battleInfo.map.goldsRegions.isEmpty()) {
+                        return false;
+                    }
+                    List<List<BonusRegion>> allRegions = Arrays.asList(
+                            model.battleInfo.map.goldsRegions,
+                            model.battleInfo.map.crystallsRegions,
+                            model.battleInfo.map.armorsRegions,
+                            model.battleInfo.map.damagesRegions,
+                            model.battleInfo.map.healthsRegions,
+                            model.battleInfo.map.nitrosRegions);
+                    ArrayList<BonusRegion> possibleRegions = new ArrayList<BonusRegion>();
+                    for (List<BonusRegion> regions : allRegions) {
+                        if (regions == model.battleInfo.map.goldsRegions || regions == model.battleInfo.map.crystallsRegions) {
+                            continue;
+                        }
                         possibleRegions.addAll(regions);
                     }
-                    if (model.battleInfo.map.goldsRegions.size() <= 0 || possibleRegions.isEmpty()) break;
-                    int index = this.random.nextInt(possibleRegions.size());
-                    BonusRegion region = (BonusRegion)possibleRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.GIFT);
-                    model.spawnBonus(bonus, this.inc, 300);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.GIFT, possibleRegions, 300);
                 }
                 case CRYSTALL: {
-                    if (model.battleInfo.map.crystallsRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.crystallsRegions.size());
-                    BonusRegion region = model.battleInfo.map.crystallsRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.CRYSTALL);
-                    model.spawnBonus(bonus, this.inc, 300);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.CRYSTALL, model.battleInfo.map.crystallsRegions, 300);
                 }
                 case ARMOR: {
-                    if (model.battleInfo.map.armorsRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.armorsRegions.size());
-                    BonusRegion region = model.battleInfo.map.armorsRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.ARMOR);
-                    model.spawnBonus(bonus, this.inc, 30);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.ARMOR, model.battleInfo.map.armorsRegions, 30);
                 }
                 case DAMAGE: {
-                    if (model.battleInfo.map.damagesRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.damagesRegions.size());
-                    BonusRegion region = model.battleInfo.map.damagesRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.DAMAGE);
-                    model.spawnBonus(bonus, this.inc, 30);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.DAMAGE, model.battleInfo.map.damagesRegions, 30);
                 }
                 case HEALTH: {
-                    if (model.battleInfo.map.healthsRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.healthsRegions.size());
-                    BonusRegion region = model.battleInfo.map.healthsRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.HEALTH);
-                    model.spawnBonus(bonus, this.inc, 30);
-                    break;
+                    return this.spawnBonusInRegion(model, BonusType.HEALTH, model.battleInfo.map.healthsRegions, 30);
                 }
                 case NITRO: {
-                    if (model.battleInfo.map.nitrosRegions.size() <= 0) break;
-                    int index = this.random.nextInt(model.battleInfo.map.nitrosRegions.size());
-                    BonusRegion region = model.battleInfo.map.nitrosRegions.get(index);
-                    Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), BonusType.NITRO);
-                    model.spawnBonus(bonus, this.inc, 30);
+                    return this.spawnBonusInRegion(model, BonusType.NITRO, model.battleInfo.map.nitrosRegions, 30);
+                }
+                default: {
+                    return false;
                 }
             }
-            ++this.inc;
         }
+    }
+
+    public int spawnGoldBoxes(int count) {
+        BattlefieldModel model = this.battlefieldModel;
+        if (count <= 0 || !this.isUsable(model)) {
+            return 0;
+        }
+        synchronized (model.getStateLock()) {
+            if (!this.isUsable(model) || model.battleInfo.map == null) {
+                return 0;
+            }
+            List<BonusRegion> free = this.getFreeRegions(model, model.battleInfo.map.goldsRegions);
+            int planned = Math.min(count, free.size());
+            if (planned <= 0) {
+                return 0;
+            }
+            this.scheduleGoldSpawnLocked(model, planned);
+            return planned;
+        }
+    }
+
+    private void scheduleGoldSpawnLocked(BattlefieldModel model, int count) {
+        // Штатный ивент золотого ящика: клиент показывает надпись, проигрывает звук
+        // и только после задержки получает spawn_bonus.
+        model.sendToAllPlayers(Type.BATTLE, "gold_spawn");
+        int delay = (int)RandomUtils.getRandom(GOLD_SPAWN_DELAY_MIN, GOLD_SPAWN_DELAY_MAX);
+        SystemTimerScheduler.scheduleTask(() -> {
+            if (this.battlefieldModel != model || model.isDestroyed()) {
+                return;
+            }
+            synchronized (model.getStateLock()) {
+                if (this.battlefieldModel != model || model.isDestroyed()
+                        || model.battleInfo == null || model.battleInfo.map == null) {
+                    return;
+                }
+                for (int i = 0; i < count; ++i) {
+                    if (!this.spawnBonus(BonusType.GOLD)) {
+                        break;
+                    }
+                }
+            }
+        }, delay);
+    }
+
+    private boolean spawnBonusInRegion(BattlefieldModel model, BonusType bonusType, List<BonusRegion> regions, int disappearingTime) {
+        BonusRegion region = this.pickFreeRegion(model, regions);
+        if (region == null) {
+            return false;
+        }
+        Bonus bonus = new Bonus(this.getRandomSpawnPostiton(region), bonusType, region);
+        if (!model.spawnBonus(bonus, this.inc, disappearingTime)) {
+            return false;
+        }
+        ++this.inc;
+        return true;
+    }
+
+    private BonusRegion pickFreeRegion(BattlefieldModel model, List<BonusRegion> regions) {
+        List<BonusRegion> free = this.getFreeRegions(model, regions);
+        if (free.isEmpty()) {
+            return null;
+        }
+        return free.get(this.random.nextInt(free.size()));
+    }
+
+    private List<BonusRegion> getFreeRegions(BattlefieldModel model, List<BonusRegion> regions) {
+        if (regions == null || regions.isEmpty()) {
+            return Collections.emptyList();
+        }
+        ArrayList<BonusRegion> free = new ArrayList<BonusRegion>(regions.size());
+        for (BonusRegion region : regions) {
+            if (region == null || free.contains(region) || this.isRegionOccupied(model, region)) {
+                continue;
+            }
+            free.add(region);
+        }
+        return free;
+    }
+
+    private boolean isRegionOccupied(BattlefieldModel model, BonusRegion region) {
+        if (model.activeBonuses == null) {
+            return false;
+        }
+        for (Bonus active : model.activeBonuses.values()) {
+            if (active != null && active.region != null
+                    && (active.region == region || active.region.intersects(region))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void battleFinished() {
@@ -218,17 +290,7 @@ public class BonusesSpawnService {
             this.giftFund += deff;
             this.crystallFund += deff;
             if (this.goldFund >= this.nextGoldFund / 2) {
-                model.sendToAllPlayers(Type.BATTLE, "gold_spawn");
-                SystemTimerScheduler.scheduleTask(() -> {
-                    if (this.battlefieldModel != model || model.isDestroyed()) {
-                        return;
-                    }
-                    synchronized (model.getStateLock()) {
-                        if (this.battlefieldModel == model && !model.isDestroyed()) {
-                            this.spawnBonus(BonusType.GOLD);
-                        }
-                    }
-                }, (int)RandomUtils.getRandom(10000.0f, 23000.0f));
+                this.scheduleGoldSpawnLocked(model, 1);
                 this.nextGoldFund = (int)RandomUtils.getRandom(1.0f, 700.0f);
                 this.goldFund = 0;
             }
@@ -238,8 +300,11 @@ public class BonusesSpawnService {
                 this.giftFund = 0;
             }
             if (this.crystallFund >= 6) {
-                for (int i = 0; i < (int)RandomUtils.getRandom(1.0f, 6.0f); ++i) {
-                    this.spawnBonus(BonusType.CRYSTALL);
+                int count = (int)RandomUtils.getRandom(1.0f, 6.0f);
+                for (int i = 0; i < count; ++i) {
+                    if (!this.spawnBonus(BonusType.CRYSTALL)) {
+                        break;
+                    }
                 }
                 this.crystallFund = 0;
             }

@@ -67,7 +67,10 @@ implements IWeapon {
     @Override
     public void onTarget(BattlefieldPlayerController[] targetsTanks, int distance) {
         BattlefieldPlayerController victim = targetsTanks[0];
-        float damage = RandomUtils.getRandom(this.entity.damage_min, this.entity.damage_min);
+        float damage = RandomUtils.getRandom(this.entity.damage_min, this.entity.damage_max);
+        if (victim == this.player) {
+            damage /= 3.0f;
+        }
         this.bfModel.tanksKillModel.damageTank(victim, this.player, damage, true);
     }
 

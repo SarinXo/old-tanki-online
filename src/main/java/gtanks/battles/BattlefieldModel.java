@@ -228,18 +228,27 @@ public class BattlefieldModel {
         }
     }
 
-    public void spawnBonus(Bonus bonus, int inc, int disappearingTime) {
+    public boolean spawnBonus(Bonus bonus, int inc, int disappearingTime) {
         synchronized (this.stateLock) {
-            if (this.activeBonuses == null || this.battleInfo == null || this.destroyed) {
-                return;
+            if (bonus == null || this.activeBonuses == null || this.battleInfo == null || this.destroyed) {
+                return false;
             }
-            if (bonus.position.x == 0.0f && bonus.position.y == 0.0f && bonus.position.z == 0.0f) {
-                return;
+            if (bonus.position == null || bonus.position.x == 0.0f && bonus.position.y == 0.0f && bonus.position.z == 0.0f) {
+                return false;
+            }
+            if (bonus.region != null) {
+                for (Bonus active : this.activeBonuses.values()) {
+                    if (active != null && active.region != null
+                            && (active.region == bonus.region || active.region.intersects(bonus.region))) {
+                        return false;
+                    }
+                }
             }
             String id = StringUtils.concatStrings(bonus.type.toString(), "_", String.valueOf(inc));
             this.activeBonuses.put(id, bonus);
             BonusesScheduler.runRemoveTask(this, id, disappearingTime);
             this.sendToAllPlayers(Type.BATTLE, "spawn_bonus", JSONUtils.parseBonusInfo(bonus, inc, disappearingTime));
+            return true;
         }
     }
 

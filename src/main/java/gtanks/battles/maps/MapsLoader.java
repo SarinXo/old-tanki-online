@@ -164,29 +164,32 @@ public class MapsLoader {
         }
         if (parsedMap.getBonusesRegion() != null) {
             for (BonusRegion br : parsedMap.getBonusesRegion()) {
+                // Один серверный объект региона на все типы: регион с несколькими
+                // bonus-type должен считаться одной точкой спавна.
+                gtanks.battles.bonuses.BonusRegion serverRegion = br.toServerBonusRegion();
                 for (BonusType type : br.getType()) {
                     if (type == BonusType.CRYSTALL) {
-                        map.crystallsRegions.add(br.toServerBonusRegion());
+                        map.crystallsRegions.add(serverRegion);
                         continue;
                     }
                     if (type == BonusType.CRYSTALL_100) {
-                        map.goldsRegions.add(br.toServerBonusRegion());
+                        map.goldsRegions.add(serverRegion);
                         continue;
                     }
                     if (type == BonusType.ARMOR) {
-                        map.armorsRegions.add(br.toServerBonusRegion());
+                        map.armorsRegions.add(serverRegion);
                         continue;
                     }
                     if (type == BonusType.DAMAGE) {
-                        map.damagesRegions.add(br.toServerBonusRegion());
+                        map.damagesRegions.add(serverRegion);
                         continue;
                     }
                     if (type == BonusType.HEAL) {
-                        map.healthsRegions.add(br.toServerBonusRegion());
+                        map.healthsRegions.add(serverRegion);
                         continue;
                     }
                     if (type == BonusType.NITRO) {
-                        map.nitrosRegions.add(br.toServerBonusRegion());
+                        map.nitrosRegions.add(serverRegion);
                     }
                 }
             }

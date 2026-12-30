@@ -3,8 +3,15 @@
  */
 package gtanks.system;
 
+import gtanks.battles.BattlefieldModel;
+import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.bonuses.BonusType;
 import gtanks.battles.tanks.loaders.HullsFactory;
 import gtanks.battles.tanks.loaders.WeaponsFactory;
+import gtanks.lobby.LobbyManager;
+import gtanks.lobby.battles.BattleInfo;
+import gtanks.lobby.battles.BattlesList;
+import gtanks.services.LobbysServices;
 import gtanks.services.PromocodeService;
 import gtanks.services.TanksServices;
 import gtanks.utils.ResourceUtils;
@@ -32,7 +39,11 @@ extends Thread {
     }
 
     private void onCommand(String input) {
-        String[] spaceSplit = input.replace("/", "").split(" ");
+        String trimmed = input.trim().replace("/", "").trim();
+        if (trimmed.isEmpty()) {
+            return;
+        }
+        String[] spaceSplit = trimmed.split("\\s+");
         switch (spaceSplit[0]) {
             case "rf": {
                 Logger.log(Type.WARNING, "Attention! The factories of weapons and hulls is reloaded!");
@@ -66,6 +77,103 @@ extends Thread {
                 }
                 break;
             }
+            case "spawngold": {
+                this.handleSpawnBonus(spaceSplit, BonusType.GOLD, "gold");
+                break;
+            }
+            case "spawncry": {
+                this.handleSpawnBonus(spaceSplit, BonusType.CRYSTALL, "crystal");
+                break;
+            }
+        }
+    }
+
+    private void handleSpawnBonus(String[] args, BonusType type, String name) {
+        String usage = "Usage: " + args[0] + " [count] | " + args[0] + " <nickname> [count] (count 1..100)";
+        String nickname = null;
+        int count = 1;
+        if (args.length == 2) {
+            Integer parsed = tryParseInt(args[1]);
+            if (parsed != null) {
+                count = parsed;
+            } else {
+                nickname = args[1];
+            }
+        } else if (args.length == 3) {
+            nickname = args[1];
+            Integer parsed = tryParseInt(args[2]);
+            if (parsed == null) {
+                System.out.println(usage);
+                return;
+            }
+            count = parsed;
+        } else if (args.length > 3) {
+            System.out.println(usage);
+            return;
+        }
+        if (count < 1 || count > 100) {
+            System.out.println(usage);
+            return;
+        }
+        if (nickname != null) {
+            LobbyManager lobby = LobbysServices.getInstance().getLobbyByNick(nickname);
+            if (lobby == null) {
+                System.out.println("Player not found: " + nickname);
+                return;
+            }
+            BattlefieldPlayerController controller = lobby.battle;
+            if (controller == null || controller.battle == null || controller.battle.isDestroyed()) {
+                System.out.println("Player is not in battle: " + nickname);
+                return;
+            }
+            int spawned = this.spawnBonusInBattle(controller.battle, type, count);
+            System.out.println("Spawned " + spawned + "/" + count + " " + name + " in battle of " + nickname + ".");
+            return;
+        }
+        int battlesWithPlayers = 0;
+        int spawnedBattles = 0;
+        int spawnedTotal = 0;
+        for (BattleInfo battleInfo : BattlesList.getList()) {
+            BattlefieldModel model = battleInfo.model;
+            if (model == null || model.isDestroyed() || model.players == null || model.players.size() == 0) {
+                continue;
+            }
+            ++battlesWithPlayers;
+            int spawned = this.spawnBonusInBattle(model, type, count);
+            if (spawned > 0) {
+                ++spawnedBattles;
+                spawnedTotal += spawned;
+            }
+        }
+        if (battlesWithPlayers == 0) {
+            System.out.println("No active battles with players.");
+        } else {
+            System.out.println("Spawned " + spawnedTotal + " " + name + " in " + spawnedBattles + "/" + battlesWithPlayers + " active battle(s).");
+        }
+    }
+
+    private int spawnBonusInBattle(BattlefieldModel model, BonusType type, int count) {
+        if (model == null || model.isDestroyed() || model.bonusesSpawnService == null) {
+            return 0;
+        }
+        if (type == BonusType.GOLD) {
+            return model.bonusesSpawnService.spawnGoldBoxes(count);
+        }
+        int spawned = 0;
+        for (int i = 0; i < count; ++i) {
+            if (model.isDestroyed() || !model.bonusesSpawnService.spawnBonus(type)) {
+                break;
+            }
+            ++spawned;
+        }
+        return spawned;
+    }
+
+    private static Integer tryParseInt(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ex) {
+            return null;
         }
     }
 
@@ -74,7 +182,12 @@ extends Thread {
     }
 
     private String getHelpString() {
-        return "rf - reload item's factories.\nonline - print current online.\nsetcry <nickname> <value> - set player's crystals.";
+        return "rf - reload item's factories.\n"
+                + "online - print current online.\n"
+                + "restart - restart the server.\n"
+                + "setcry <nickname> <value> - set player's crystals.\n"
+                + "spawngold [count] | spawngold <nickname> [count] - spawn gold box(es) in battles with players or in player's battle.\n"
+                + "spawncry [count] | spawncry <nickname> [count] - spawn crystal box(es) in battles with players or in player's battle.";
     }
 
     @Override

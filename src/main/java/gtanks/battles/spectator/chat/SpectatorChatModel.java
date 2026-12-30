@@ -122,9 +122,7 @@ public class SpectatorChatModel {
                     break;
                 }
                 case "spawngold": {
-                    for (int i = 0; i < Integer.parseInt(arguments[1]); ++i) {
-                        this.spModel.getBattleModel().bonusesSpawnService.spawnBonus(BonusType.GOLD);
-                    }
+                    this.spModel.getBattleModel().bonusesSpawnService.spawnGoldBoxes(Integer.parseInt(arguments[1]));
                     break;
                 }
                 case "spawncry": {

@@ -151,10 +151,9 @@ public class BattlefieldChatModel {
                     break;
                 }
                 case "spawngold": {
-                    Logger.debug("User " + player.getUser().getNickname() + " dropped gold box in count " + arguments[1]);
-                    for (int i = 0; i < Integer.parseInt(arguments[1]); ++i) {
-                        this.bfModel.bonusesSpawnService.spawnBonus(BonusType.GOLD);
-                    }
+                    int count = Integer.parseInt(arguments[1]);
+                    int planned = this.bfModel.bonusesSpawnService.spawnGoldBoxes(count);
+                    Logger.debug("User " + player.getUser().getNickname() + " scheduled gold box drop in count " + planned + "/" + count);
                     break;
                 }
                 case "finishbattle": {
