@@ -128,6 +128,10 @@ public class TankRespawnScheduler {
                     return;
                 }
                 this.preparedPosition = position;
+                if (this.onlySpawn) {
+                    this.spawn();
+                    return;
+                }
                 synchronized (TankRespawnScheduler.class) {
                     if (this.cancelled || tasks.get(player) != this) {
                         return;

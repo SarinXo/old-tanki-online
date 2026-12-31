@@ -372,6 +372,8 @@ public class BattlefieldModel {
             // не могут вклиниться между init_tank и начальной рассылкой состояния.
             controller.userInited = true;
             Vector3 pos = SpawnManager.getSpawnState(this.battleInfo.map, controller.playerTeamType);
+            controller.tank.position = pos;
+            controller.tank.state = "newcome";
             if (this.battleInfo.battleType.equals("CTF")) {
                 controller.send(Type.BATTLE, "init_ctf_model", JSONUtils.parseCTFModelData(this));
             }
@@ -384,7 +386,7 @@ public class BattlefieldModel {
             this.battleMinesModel.sendMines(controller);
             this.initWeaponsLightning(controller);
             this.sendAllTanks(controller);
-            this.sendToAllPlayers(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, controller, controller.parentLobby.getLocalUser().getGarage(), pos, true, this.incration, controller.tank.id, controller.parentLobby.getLocalUser().getNickname(), controller.parentLobby.getLocalUser().getRang()));
+            this.sendToAllPlayers(Type.BATTLE, "init_tank", JSONUtils.parseTankData(this, controller, controller.parentLobby.getLocalUser().getGarage(), pos, false, this.incration, controller.tank.id, controller.parentLobby.getLocalUser().getNickname(), controller.parentLobby.getLocalUser().getRang()));
             this.statistics.changeStatistic(controller);
             this.effectsModel.sendInitData(controller);
             TankRespawnScheduler.startRespawn(controller, true);
@@ -450,7 +452,9 @@ public class BattlefieldModel {
                     || this.players.get(player.tank.id) != player) {
                 return null;
             }
-            Vector3 preparedPosition = SpawnManager.getSpawnState(this.battleInfo.map, player.playerTeamType);
+            Vector3 preparedPosition = onlySpawn && player.tank.position != null
+                    ? player.tank.position
+                    : SpawnManager.getSpawnState(this.battleInfo.map, player.playerTeamType);
             if (!onlySpawn) {
                 player.tank.position = preparedPosition;
             }
