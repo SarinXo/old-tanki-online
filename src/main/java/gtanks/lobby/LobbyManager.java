@@ -60,6 +60,13 @@ public class LobbyManager {
     // Ленивый flush: флаги вместо записи в БД на каждое изменение
     private volatile boolean userDirty;
     private volatile boolean garageDirty;
+    // Кэш JSON гаража и магазина: пересобираем только при изменении содержимого.
+    private volatile boolean garageCacheReady;
+    private volatile boolean marketCacheReady;
+    private String cachedGarageJson;
+    private String cachedMarketJson;
+    private long cachedGarageFingerprint;
+    private long cachedMarketFingerprint;
     private boolean achievementsInited;
 
     public LobbyManager(ProtocolTransfer networker, User localUser) {
@@ -739,8 +746,79 @@ public class LobbyManager {
 
     private void sendGarage() {
         this.localUser.setUserLocation(UserLocation.GARAGE);
-        this.send(Type.GARAGE, "init_garage_items", JSONUtils.parseGarageUser(this.localUser));
-        this.send(Type.GARAGE, "init_market", JSONUtils.parseMarketItems(this.localUser));
+        this.sendGarageData();
+    }
+
+    public void sendGarageData() {
+        this.send(Type.GARAGE, "init_garage_items", this.getGarageItemsJson());
+        this.send(Type.GARAGE, "init_market", this.getMarketJson());
+    }
+
+    private synchronized String getGarageItemsJson() {
+        long fingerprint = this.computeGarageFingerprint();
+        if (this.garageCacheReady && this.cachedGarageFingerprint == fingerprint && this.cachedGarageJson != null) {
+            return this.cachedGarageJson;
+        }
+        String json = JSONUtils.parseGarageUser(this.localUser);
+        if (json != null) {
+            this.cachedGarageJson = json;
+            this.cachedGarageFingerprint = this.computeGarageFingerprint();
+            this.garageCacheReady = true;
+        }
+        return json;
+    }
+
+    private synchronized String getMarketJson() {
+        long fingerprint = this.computeGarageFingerprint();
+        if (this.marketCacheReady && this.cachedMarketFingerprint == fingerprint && this.cachedMarketJson != null) {
+            return this.cachedMarketJson;
+        }
+        String json = JSONUtils.parseMarketItems(this.localUser);
+        if (json != null) {
+            this.cachedMarketJson = json;
+            this.cachedMarketFingerprint = this.computeGarageFingerprint();
+            this.marketCacheReady = true;
+        }
+        return json;
+    }
+
+    private long computeGarageFingerprint() {
+        long hash = 1469598103934665603L;
+        hash = mixFingerprint(hash, this.localUser.getLocalization() == null ? 0 : this.localUser.getLocalization().ordinal() + 1);
+        hash = mixFingerprint(hash, this.localUser.getType() == null ? 0 : this.localUser.getType().ordinal() + 1);
+        if (this.localUser.getGarage() == null || this.localUser.getGarage().items == null) {
+            return hash;
+        }
+        hash = mixFingerprint(hash, this.localUser.getGarage().items.size());
+        for (Item item : this.localUser.getGarage().items) {
+            hash = mixFingerprint(hash, item.id);
+            hash = mixFingerprint(hash, item.modificationIndex);
+            hash = mixFingerprint(hash, item.count);
+            hash = mixFingerprint(hash, item.nextPrice);
+            hash = mixFingerprint(hash, item.nextRankId);
+            hash = mixFingerprint(hash, item.price);
+            hash = mixFingerprint(hash, item.rankId);
+            hash = mixFingerprint(hash, item.multicounted ? 1 : 0);
+            hash = mixFingerprint(hash, item.isInventory ? 1 : 0);
+        }
+        return hash;
+    }
+
+    private static long mixFingerprint(long hash, long value) {
+        hash ^= value;
+        hash *= 1099511628211L;
+        return hash;
+    }
+
+    private static long mixFingerprint(long hash, String value) {
+        if (value == null) {
+            return mixFingerprint(hash, 0);
+        }
+        hash = mixFingerprint(hash, value.length());
+        for (int i = 0; i < value.length(); ++i) {
+            hash = mixFingerprint(hash, value.charAt(i));
+        }
+        return hash;
     }
 
     public void initHallOfFameData() {
@@ -849,6 +927,8 @@ public class LobbyManager {
 
     public void markGarageDirty() {
         this.garageDirty = true;
+        this.garageCacheReady = false;
+        this.marketCacheReady = false;
     }
 
     public synchronized void flushIfDirty() {

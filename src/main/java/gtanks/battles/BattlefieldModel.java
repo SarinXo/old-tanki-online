@@ -49,6 +49,7 @@ import org.json.simple.parser.JSONParser;
 
 public class BattlefieldModel {
     public static final String QUARTZ_GROUP = BattlefieldModel.class.getName();
+    private static final long AUTO_ACTIVATION_DELAY_MS = 4000L;
     public final String QUARTZ_NAME;
     public final String QUARTZ_RESTART_NAME;
     @ServicesInject(target=QuartzService.class)
@@ -179,6 +180,8 @@ public class BattlefieldModel {
             for (BattlefieldPlayerController player : this.players.values()) {
                 if (player == null) continue;
                 TankRespawnScheduler.cancelRespawn(player);
+                TankRespawnScheduler.cancelActivation(player);
+                player.tankSpawned = false;
             }
             this.autoEntryServices.battleRestarted(this);
         }
@@ -270,6 +273,9 @@ public class BattlefieldModel {
                     || controller == null || controller.tank == null) {
                 return;
             }
+            TankRespawnScheduler.cancelActivation(controller);
+            controller.tankSpawned = false;
+            ++controller.spawnGeneration;
             controller.send(Type.BATTLE, "local_user_killed");
             this.battleMinesModel.playerDied(controller);
             if (kill) {
@@ -326,6 +332,9 @@ public class BattlefieldModel {
                 return;
             }
             TankRespawnScheduler.cancelRespawn(controller);
+            TankRespawnScheduler.cancelActivation(controller);
+            controller.tankSpawned = false;
+            ++controller.spawnGeneration;
             controller.clearEffects();
             this.battleMinesModel.playerDied(controller);
             this.players.remove(controller.parentLobby.getLocalUser().getNickname(), controller);
@@ -371,6 +380,9 @@ public class BattlefieldModel {
             // Пока lock удерживается, никакие spawn/activate/kill из других потоков
             // не могут вклиниться между init_tank и начальной рассылкой состояния.
             controller.userInited = true;
+            TankRespawnScheduler.cancelActivation(controller);
+            controller.tankSpawned = false;
+            ++controller.spawnGeneration;
             Vector3 pos = SpawnManager.getSpawnState(this.battleInfo.map, controller.playerTeamType);
             controller.tank.position = pos;
             controller.tank.state = "newcome";
@@ -434,9 +446,35 @@ public class BattlefieldModel {
 
     public void activateTank(BattlefieldPlayerController player) {
         synchronized (this.stateLock) {
-            if (player == null || player.tank == null || this.players == null
-                    || this.players.get(player.tank.id) != player
-                    || !"newcome".equals(player.tank.state)) {
+            if (this.destroyed || this.players == null || this.battleInfo == null
+                    || player == null || player.tank == null || player.battle != this
+                    || this.players.get(player.tank.id) != player) {
+                return;
+            }
+            if ("active".equals(player.tank.state)) {
+                // Идемпотентность: если клиент не увидел рассылку activate_tank,
+                // повторяем команду только ему, не меняя состояние остальных.
+                player.send(Type.BATTLE, "activate_tank", player.tank.id);
+                return;
+            }
+            if (!"newcome".equals(player.tank.state) || !player.tankSpawned) {
+                return;
+            }
+            player.tank.state = "active";
+            TankRespawnScheduler.cancelActivation(player);
+            this.sendToAllPlayers(Type.BATTLE, "activate_tank", player.tank.id);
+        }
+    }
+
+    // Вызывается из TankRespawnScheduler под stateLock боя как страховка,
+    // если клиентский activate_tank не дошёл до сервера.
+    public void autoActivateTank(BattlefieldPlayerController player, Tank expectedTank, long generation) {
+        synchronized (this.stateLock) {
+            if (this.destroyed || this.battleFinish || this.players == null || this.battleInfo == null
+                    || player == null || player.tank == null || player.battle != this
+                    || player.tank != expectedTank || player.spawnGeneration != generation
+                    || !player.tankSpawned || !"newcome".equals(player.tank.state)
+                    || this.players.get(player.tank.id) != player) {
                 return;
             }
             player.tank.state = "active";
@@ -475,8 +513,11 @@ public class BattlefieldModel {
             // Сначала фиксируем состояние, только потом рассылаем spawn:
             // иначе activate_tank может обогнать рассылку и быть перезаписан в newcome.
             player.tank.state = "newcome";
+            player.tankSpawned = true;
+            long generation = ++player.spawnGeneration;
             this.tanksKillModel.changeHealth(player.tank, 10000);
             this.sendToAllPlayers(Type.BATTLE, "spawn", JSONUtils.parseSpawnCommand(player, preparedPosition));
+            TankRespawnScheduler.startActivation(player, this, player.tank, generation, AUTO_ACTIVATION_DELAY_MS);
         }
     }
 
@@ -577,7 +618,10 @@ public class BattlefieldModel {
             }
             BattlefieldPlayerController current = this.players.get(player.parentLobby.getLocalUser().getNickname());
             if (current != null) {
+                TankRespawnScheduler.cancelActivation(current);
                 current.tank = newTank;
+                current.tankSpawned = false;
+                ++current.spawnGeneration;
             }
         }
     }
@@ -596,6 +640,13 @@ public class BattlefieldModel {
                 this.botkill.shutdown();
             }
             if (this.players != null) {
+                for (BattlefieldPlayerController player : this.players.values()) {
+                    if (player == null) continue;
+                    TankRespawnScheduler.cancelRespawn(player);
+                    TankRespawnScheduler.cancelActivation(player);
+                    player.tankSpawned = false;
+                    ++player.spawnGeneration;
+                }
                 this.players.clear();
             }
             if (this.activeBonuses != null) {

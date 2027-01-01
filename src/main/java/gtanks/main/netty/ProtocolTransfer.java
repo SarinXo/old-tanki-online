@@ -173,7 +173,10 @@ public class ProtocolTransfer {
         }
 
         request.append(StringUtils.concatStrings(args[args.length - 1], "end~"));
-        if (this.channel.isWritable() && this.channel.isConnected() && this.channel.isOpen()) {
+        // isWritable() — лишь индикатор заполненности исходящего буфера, а не запрет на запись.
+        // Пакет нужно ставить в очередь Netty всегда: иначе при временной просадке чтения
+        // у клиента (например, неактивное окно Flash) теряются критичные команды вроде init_garage_items.
+        if (this.channel.isConnected() && this.channel.isOpen()) {
             this.channel.write(request.toString());
         }
 

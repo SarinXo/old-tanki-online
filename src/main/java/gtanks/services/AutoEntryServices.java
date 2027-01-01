@@ -150,8 +150,7 @@ public class AutoEntryServices {
     }
 
     private void transmitToLobby(LobbyManager lobby) {
-        lobby.send(Type.GARAGE, "init_garage_items", JSONUtils.parseGarageUser(lobby.getLocalUser()));
-        lobby.send(Type.GARAGE, "init_market", JSONUtils.parseMarketItems(lobby.getLocalUser()));
+        lobby.sendGarageData();
         lobby.send(Type.LOBBY_CHAT, "init_chat");
         lobby.send(Type.LOBBY_CHAT, "init_messages", JSONUtils.parseChatLobbyMessages(this.chatLobby.getMessages()));
     }

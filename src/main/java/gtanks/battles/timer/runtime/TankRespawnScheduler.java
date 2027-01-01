@@ -5,6 +5,7 @@ package gtanks.battles.timer.runtime;
 
 import gtanks.battles.BattlefieldModel;
 import gtanks.battles.BattlefieldPlayerController;
+import gtanks.battles.tanks.Tank;
 import gtanks.battles.tanks.math.Vector3;
 import gtanks.logger.remote.RemoteDatabaseLogger;
 import java.util.Map;
@@ -17,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 public class TankRespawnScheduler {
     private static final ScheduledThreadPoolExecutor SCHEDULER;
     private static final Map<BattlefieldPlayerController, PrepareToSpawnTask> tasks = new ConcurrentHashMap<>();
+    private static final Map<BattlefieldPlayerController, ActivateTankTask> activationTasks = new ConcurrentHashMap<>();
     private static volatile boolean disposed;
 
     static {
@@ -53,6 +55,51 @@ public class TankRespawnScheduler {
         }
     }
 
+    // Страховочная серверная активация: если клиентский activate_tank не дошёл,
+    // танк всё равно перестанет быть неуязвимым и получит управление.
+    public static void startActivation(BattlefieldPlayerController player, BattlefieldModel battle, Tank tank, long generation, long delayMs) {
+        if (disposed || player == null || battle == null) {
+            return;
+        }
+        try {
+            ActivateTankTask task = new ActivateTankTask();
+            task.player = player;
+            task.battle = battle;
+            task.tank = tank;
+            task.generation = generation;
+            synchronized (TankRespawnScheduler.class) {
+                if (disposed) {
+                    return;
+                }
+                ActivateTankTask oldTask = activationTasks.put(player, task);
+                if (oldTask != null) {
+                    oldTask.cancel();
+                }
+                task.future = SCHEDULER.schedule(task::run, delayMs, TimeUnit.MILLISECONDS);
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            RemoteDatabaseLogger.error(ex);
+        }
+    }
+
+    public static void cancelActivation(BattlefieldPlayerController player) {
+        if (player == null) {
+            return;
+        }
+        try {
+            synchronized (TankRespawnScheduler.class) {
+                ActivateTankTask task = activationTasks.remove(player);
+                if (task != null) {
+                    task.cancel();
+                }
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            RemoteDatabaseLogger.error(ex);
+        }
+    }
+
     public static void dispose() {
         disposed = true;
         synchronized (TankRespawnScheduler.class) {
@@ -60,6 +107,10 @@ public class TankRespawnScheduler {
                 task.cancel();
             }
             tasks.clear();
+            for (ActivateTankTask task : activationTasks.values()) {
+                task.cancel();
+            }
+            activationTasks.clear();
         }
     }
 
@@ -78,6 +129,45 @@ public class TankRespawnScheduler {
         } catch (Exception ex) {
             ex.printStackTrace();
             RemoteDatabaseLogger.error(ex);
+        }
+    }
+
+    static class ActivateTankTask {
+        public volatile ScheduledFuture<?> future;
+        public volatile boolean cancelled;
+        public BattlefieldPlayerController player;
+        public BattlefieldModel battle;
+        public Tank tank;
+        public long generation;
+
+        void cancel() {
+            this.cancelled = true;
+            ScheduledFuture<?> f = this.future;
+            if (f != null) {
+                f.cancel(false);
+            }
+        }
+
+        public void run() {
+            try {
+                BattlefieldPlayerController p = this.player;
+                if (this.cancelled || p == null) {
+                    return;
+                }
+                synchronized (TankRespawnScheduler.class) {
+                    if (this.cancelled || activationTasks.get(p) != this) {
+                        return;
+                    }
+                    activationTasks.remove(p, this);
+                }
+                BattlefieldModel b = this.battle;
+                if (b != null && !b.isDestroyed()) {
+                    b.autoActivateTank(p, this.tank, this.generation);
+                }
+            } catch (Throwable ex) {
+                ex.printStackTrace();
+                RemoteDatabaseLogger.error(ex instanceof Exception ? (Exception)ex : new RuntimeException(ex));
+            }
         }
     }
 
@@ -136,7 +226,8 @@ public class TankRespawnScheduler {
                     if (this.cancelled || tasks.get(player) != this) {
                         return;
                     }
-                    this.spawnTask = SCHEDULER.schedule(this::spawn, 5000L, TimeUnit.MILLISECONDS);
+                    // Камера уже переведена на точку респавна: даём 1 секунду и спавним танк.
+                    this.spawnTask = SCHEDULER.schedule(this::spawn, 1000L, TimeUnit.MILLISECONDS);
                 }
             } catch (Throwable ex) {
                 ex.printStackTrace();

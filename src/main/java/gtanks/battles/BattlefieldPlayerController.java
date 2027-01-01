@@ -48,6 +48,10 @@ Comparable<BattlefieldPlayerController> {
     public InventoryController inventory;
     public long timer;
     public boolean userInited = false;
+    // Поколение спавна используется, чтобы отложенная активация не сработала
+    // уже для следующего спавна/респавна того же танка.
+    public long spawnGeneration = 0L;
+    public boolean tankSpawned = false;
     @ServicesInject(target=LobbysServices.class)
     private final LobbysServices lobbysServices = LobbysServices.getInstance();
     @ServicesInject(target=AutoEntryServices.class)

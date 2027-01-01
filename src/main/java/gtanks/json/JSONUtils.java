@@ -38,8 +38,10 @@ import gtanks.users.garage.items.PropertyItem;
 import gtanks.users.garage.items.modification.ModificationInfo;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.concurrent.ThreadLocalRandom;
 import org.json.simple.JSONArray;
@@ -50,13 +52,10 @@ public class JSONUtils {
     private static AutoEntryServices autoEntryServices = AutoEntryServices.instance();
     @ServicesInject(target=AutoEntryServices.class)
     private static DatabaseManager databaseManager = DatabaseManagerImpl.instance();
-    private static Object mod;
-    private static JSONObject m;
-    private static JSONArray prop;
-    private static PropertyItem[] arrpropertyItem;
-    private static int n3;
-    private static int j;
-    private static PropertyItem a;
+    private static final HashSet<String> SINGLE_MODIFICATION_ITEMS = new HashSet<String>(Arrays.asList(
+            "hwthunder", "titanxt", "twinsxt", "railgunxt", "vikingxt", "isidahw", "smokyxt",
+            "frezeeny", "flamethrowerhw", "hunterhw", "dictatorny", "pumpkingun", "mamonthw",
+            "bfg", "praetorian", "hornetxt"));
     private static final String DOUBLE_CRYSTAL_EFFECT_ID = "double_crystalls";
     private static final boolean DOUBLE_CRYSTAL_FORCE_FOR_ALL = true;
     private static final int DOUBLE_CRYSTAL_FORCE_DAYS = 1;
@@ -267,7 +266,7 @@ public class JSONUtils {
     }
 
     public static String parseUserToJSON(User user) {
-        JSONUtils.applyDoubleCrystalSettings(user);
+        JSONUtils.applyDoubleCrystalSettings(user, true);
         JSONObject obj = new JSONObject();
         obj.put("name", user.getNickname());
         obj.put("have_double_crystalls", user.getGarage().hasActiveEffect(DOUBLE_CRYSTAL_EFFECT_ID));
@@ -282,14 +281,16 @@ public class JSONUtils {
         return obj.toJSONString();
     }
 
-    private static void applyDoubleCrystalSettings(User user) {
+    private static void applyDoubleCrystalSettings(User user, boolean refresh) {
         if (user == null || user.getGarage() == null) {
             return;
         }
         Garage garage = user.getGarage();
         boolean changed = false;
         if (DOUBLE_CRYSTAL_FORCE_FOR_ALL) {
-            changed = garage.grantTimedEffect(DOUBLE_CRYSTAL_EFFECT_ID, DOUBLE_CRYSTAL_FORCE_DAYS) != null;
+            if (refresh || garage.getItemById(DOUBLE_CRYSTAL_EFFECT_ID) == null || !garage.hasActiveEffect(DOUBLE_CRYSTAL_EFFECT_ID)) {
+                changed = garage.grantTimedEffect(DOUBLE_CRYSTAL_EFFECT_ID, DOUBLE_CRYSTAL_FORCE_DAYS) != null;
+            }
         } else if (DOUBLE_CRYSTAL_RANDOM_BY_DEFAULT && !garage.hasActiveEffect(DOUBLE_CRYSTAL_EFFECT_ID) && ThreadLocalRandom.current().nextDouble() < DOUBLE_CRYSTAL_RANDOM_CHANCE) {
             changed = garage.grantTimedEffect(DOUBLE_CRYSTAL_EFFECT_ID, DOUBLE_CRYSTAL_RANDOM_DAYS) != null;
         }
@@ -345,17 +346,12 @@ public class JSONUtils {
 
     public static String parseGarageUser(User user) {
         try {
-            JSONUtils.applyDoubleCrystalSettings(user);
+            JSONUtils.applyDoubleCrystalSettings(user, false);
             Garage garage = user.getGarage();
             JSONObject obj = new JSONObject();
             JSONArray array = new JSONArray();
             for (Item item : garage.items) {
-                int n;
-                int n2;
-                Object[] arrobject;
                 JSONObject i = new JSONObject();
-                JSONArray properts = new JSONArray();
-                JSONArray modification = new JSONArray();
                 i.put("id", item.id);
                 i.put("name", item.name.localizatedString(user.getLocalization()));
                 i.put("description", item.description.localizatedString(user.getLocalization()));
@@ -363,70 +359,15 @@ public class JSONUtils {
                 i.put("index", item.index);
                 i.put("discount", JSONUtils.getDiscountForItemType(item.itemType, item.id));
                 i.put("multicounted", item.multicounted);
-                int value = Integer.parseInt(item.itemType.toString());
-                i.put("type", value);
+                i.put("type", Integer.parseInt(item.itemType.toString()));
                 i.put("modificationID", item.modificationIndex);
                 i.put("next_price", item.nextPrice);
                 i.put("next_rank", item.nextRankId);
                 i.put("price", item.price);
                 i.put("rank", item.rankId);
                 i.put("count", item.count);
-                if (item.propetys != null) {
-                    arrobject = item.propetys;
-                    n2 = item.propetys.length;
-                    for (n = 0; n < n2; ++n) {
-                        Object prop = arrobject[n];
-                        if (prop == null || ((PropertyItem)prop).property == null) continue;
-                        properts.add(JSONUtils.parseProperty((PropertyItem)prop));
-                    }
-                }
-                if (item.modifications != null) {
-                    arrobject = item.modifications;
-                    n2 = item.modifications.length;
-                    if (!(item.id.equals("hwthunder") || item.id.equals("titanxt") || item.id.equals("twinsxt") || item.id.equals("railgunxt") || item.id.equals("vikingxt") || item.id.equals("isidahw") || item.id.equals("smokyxt") || item.id.equals("frezeeny") || item.id.equals("flamethrowerhw") || item.id.equals("hunterhw") || item.id.equals("dictatorny") || item.id.equals("pumpkingun") || item.id.equals("mamonthw") || item.id.equals("bfg") || item.id.equals("praetorian") || item.id.equals("hornetxt"))) {
-                        for (n = 0; n < n2; ++n) {
-                            mod = arrobject[n];
-                            m = new JSONObject();
-                            prop = new JSONArray();
-                            m.put("previewId", ((ModificationInfo)JSONUtils.mod).previewId);
-                            m.put("price", ((ModificationInfo)JSONUtils.mod).price);
-                            m.put("rank", ((ModificationInfo)JSONUtils.mod).rank);
-                            if (((ModificationInfo)JSONUtils.mod).propertys != null) {
-                                arrpropertyItem = ((ModificationInfo)JSONUtils.mod).propertys;
-                                n3 = ((ModificationInfo)JSONUtils.mod).propertys.length;
-                                for (j = 0; j < n3; ++j) {
-                                    a = arrpropertyItem[j];
-                                    if (a == null || JSONUtils.a.property == null) continue;
-                                    prop.add(JSONUtils.parseProperty(a));
-                                }
-                            }
-                            m.put("properts", prop);
-                            modification.add(m);
-                        }
-                    } else {
-                        for (n = 0; n < 1; ++n) {
-                            mod = arrobject[n];
-                            m = new JSONObject();
-                            prop = new JSONArray();
-                            m.put("previewId", ((ModificationInfo)JSONUtils.mod).previewId);
-                            m.put("price", ((ModificationInfo)JSONUtils.mod).price);
-                            m.put("rank", ((ModificationInfo)JSONUtils.mod).rank);
-                            if (((ModificationInfo)JSONUtils.mod).propertys != null) {
-                                arrpropertyItem = ((ModificationInfo)JSONUtils.mod).propertys;
-                                n3 = ((ModificationInfo)JSONUtils.mod).propertys.length;
-                                for (j = 0; j < n3; ++j) {
-                                    a = arrpropertyItem[j];
-                                    if (a == null || JSONUtils.a.property == null) continue;
-                                    prop.add(JSONUtils.parseProperty(a));
-                                }
-                            }
-                            m.put("properts", prop);
-                            modification.add(m);
-                        }
-                    }
-                }
-                i.put("properts", properts);
-                i.put("modification", modification);
+                i.put("properts", JSONUtils.parseProperties(item.propetys));
+                i.put("modification", JSONUtils.parseModifications(item));
                 array.add(i);
             }
             obj.put("items", array);
@@ -435,6 +376,42 @@ public class JSONUtils {
             ex.printStackTrace();
             return null;
         }
+    }
+
+    private static JSONArray parseProperties(PropertyItem[] properties) {
+        JSONArray result = new JSONArray();
+        if (properties == null) {
+            return result;
+        }
+        for (PropertyItem property : properties) {
+            if (property == null || property.property == null) {
+                continue;
+            }
+            result.add(JSONUtils.parseProperty(property));
+        }
+        return result;
+    }
+
+    private static JSONArray parseModifications(Item item) {
+        JSONArray modification = new JSONArray();
+        if (item.modifications == null) {
+            return modification;
+        }
+        ModificationInfo[] modifications = item.modifications;
+        int count = SINGLE_MODIFICATION_ITEMS.contains(item.id) ? Math.min(1, modifications.length) : modifications.length;
+        for (int n = 0; n < count; ++n) {
+            ModificationInfo mod = modifications[n];
+            if (mod == null) {
+                continue;
+            }
+            JSONObject m = new JSONObject();
+            m.put("previewId", mod.previewId);
+            m.put("price", mod.price);
+            m.put("rank", mod.rank);
+            m.put("properts", JSONUtils.parseProperties(mod.propertys));
+            modification.add(m);
+        }
+        return modification;
     }
 
     private static int getDiscountForItemType(ItemType itemType, String itemId) {
@@ -461,86 +438,33 @@ public class JSONUtils {
 
     public static String parseMarketItems(User user) {
         Garage garage = user.getGarage();
+        HashSet<String> ownedItems = new HashSet<String>();
+        for (Item owned : garage.items) {
+            ownedItems.add(owned.id);
+        }
         JSONObject json = new JSONObject();
         JSONArray jarray = new JSONArray();
         for (Item item : GarageItemsLoader.items.values()) {
-            if (!garage.containsItem(item.id) && (!item.specialItem || GarageItemsLoader.canGroupUseSpecialItem(item.id, user.getType()))) {
-                int n;
-                int n2;
-                Object[] arrobject;
+            if (!ownedItems.contains(item.id) && (!item.specialItem || GarageItemsLoader.canGroupUseSpecialItem(item.id, user.getType()))) {
                 JSONObject i = new JSONObject();
-                JSONArray properts = new JSONArray();
-                JSONArray modification = new JSONArray();
                 i.put("id", item.id);
                 i.put("name", item.name.localizatedString(user.getLocalization()));
                 i.put("description", item.description.localizatedString(user.getLocalization()));
                 i.put("isInventory", item.isInventory);
                 i.put("index", item.index);
                 i.put("discount", JSONUtils.getDiscountForItemType(item.itemType, item.id));
-                int value = Integer.parseInt(item.itemType.toString());
-                i.put("type", value);
+                i.put("type", Integer.parseInt(item.itemType.toString()));
                 i.put("modificationID", 0);
                 i.put("next_price", item.nextPrice);
                 i.put("next_rank", item.nextRankId);
                 i.put("price", item.price);
                 i.put("rank", item.rankId);
-                if (item.propetys != null) {
-                    arrobject = item.propetys;
-                    n2 = item.propetys.length;
-                    for (n = 0; n < n2; ++n) {
-                        Object prop = arrobject[n];
-                        properts.add(JSONUtils.parseProperty((PropertyItem)prop));
-                    }
-                }
-                if (item.modifications != null) {
-                    arrobject = item.modifications;
-                    n2 = item.modifications.length;
-                    if (!(item.id.equals("hwthunder") || item.id.equals("titanxt") || item.id.equals("twinsxt") || item.id.equals("railgunxt") || item.id.equals("vikingxt") || item.id.equals("smokyxt") || item.id.equals("frezeeny") || item.id.equals("isidahw") || item.id.equals("flamethrowerhw") || item.id.equals("dictatorny") || item.id.equals("pumpkingun") || item.id.equals("hunterhw") || item.id.equals("bfg") || item.id.equals("praetorian") || item.id.equals("mamonthw") || item.id.equals("hornetxt"))) {
-                        for (n = 0; n < n2; ++n) {
-                            mod = arrobject[n];
-                            m = new JSONObject();
-                            prop = new JSONArray();
-                            m.put("previewId", ((ModificationInfo)JSONUtils.mod).previewId);
-                            m.put("price", ((ModificationInfo)JSONUtils.mod).price);
-                            m.put("rank", ((ModificationInfo)JSONUtils.mod).rank);
-                            if (((ModificationInfo)JSONUtils.mod).propertys != null) {
-                                arrpropertyItem = ((ModificationInfo)JSONUtils.mod).propertys;
-                                n3 = ((ModificationInfo)JSONUtils.mod).propertys.length;
-                                for (j = 0; j < n3; ++j) {
-                                    a = arrpropertyItem[j];
-                                    prop.add(JSONUtils.parseProperty(a));
-                                }
-                            }
-                            m.put("properts", prop);
-                            modification.add(m);
-                        }
-                    } else {
-                        for (n = 0; n < 1; ++n) {
-                            mod = arrobject[n];
-                            m = new JSONObject();
-                            prop = new JSONArray();
-                            m.put("previewId", ((ModificationInfo)JSONUtils.mod).previewId);
-                            m.put("price", ((ModificationInfo)JSONUtils.mod).price);
-                            m.put("rank", ((ModificationInfo)JSONUtils.mod).rank);
-                            if (((ModificationInfo)JSONUtils.mod).propertys != null) {
-                                arrpropertyItem = ((ModificationInfo)JSONUtils.mod).propertys;
-                                n3 = ((ModificationInfo)JSONUtils.mod).propertys.length;
-                                for (j = 0; j < n3; ++j) {
-                                    a = arrpropertyItem[j];
-                                    prop.add(JSONUtils.parseProperty(a));
-                                }
-                            }
-                            m.put("properts", prop);
-                            modification.add(m);
-                        }
-                    }
-                }
-                i.put("properts", properts);
-                i.put("modification", modification);
+                i.put("properts", JSONUtils.parseProperties(item.propetys));
+                i.put("modification", JSONUtils.parseModifications(item));
                 jarray.add(i);
             }
-            json.put("items", jarray);
         }
+        json.put("items", jarray);
         return json.toString();
     }
 
