@@ -64,7 +64,7 @@ public class Main {
             t.printStackTrace();
         }
         MapsLoader.initFactoryMaps();
-        WeaponsFactory.init(ResourceUtils.data("config/equipment/weapons"));
+        WeaponsFactory.init(ResourceUtils.data("json"));
         HullsFactory.init(ResourceUtils.data("config/equipment/hulls"));
         RankUtils.init();
         SystemConsoleHandler.getInstance().start();

@@ -27,7 +27,7 @@
 - Discord-бот вырезан (пакет `gtanks.discord` и зависимость JDA удалены из проекта)
 - Почта вырезана (javax.mail, `EmailHandler` и email-команды лобби удалены); поле `email` в БД осталось, но не используется
 - Зашитые админ-логины вырезаны: админ — только через `user_type = ADMIN` в БД (`0=DEFAULT, 1=MODERATOR, 2=ADMIN, 3=TESTER, 4=SPECTATOR`)
-- `data/json/initShotsData.json` — контракт выстрелов для клиента (`init_shots_data`), читается через `ShotsDataProvider`; менять синхронно с клиентом
+- команда `init_shots_data` генерируется сервером на лету из `data/json/turrets.json` + `data/json/specialTurrets.json` (`WeaponsFactory.getJSONList()`); значения — контракт клиента, менять только через JSON-и, синхронно с клиентом
 
 ## Структура проекта
 
@@ -51,7 +51,7 @@ src/main/java/gtanks/
   utils/                    # ResourceUtils, RankUtils, StringUtils
 
 src/main/resources/
-  config/                   # hibernate.cfg.xml, netty.cfg, log4j
+  config/                   # hibernate.cfg.xml, netty.cfg, log4j, equipment/hulls (cfg корпусов)
   data/                     # JSON оружия/корпусов, карты, группы, капча
   db/                       # h2-init.sql — H2-схема (применяется при старте)
 
@@ -129,6 +129,28 @@ java -jar target/server.jar
 6. загружает капчу;
 7. создаёт системные бои;
 8. запускает RMI.
+
+### Конфиги оружия (пушки)
+
+Единственный источник данных о пушках — JSON-и в `src/main/resources/data/json/`:
+`turrets.json` (обычные) и `specialTurrets.json` (спецпушки). По одному item на пушку; `.cfg`-файлы пушек (`data/config/equipment/weapons`) удалены — править характеристики нужно только в JSON.
+
+Ключевое поле item — `mods[]`, массив per-mod данных (обычные пушки — m0–m3, спецпушки — обычно только m0):
+
+- wire-ключи (`reload`, `auto_aiming_down`, `auto_aiming_up`, `num_rays_down`, `num_rays_up`, `max_damage_radius`, `min_damage_radius`, `min_damage_percent`, `has_wwd`, `special_entity`) — из них на лету собирается `init_shots_data` (`WeaponsFactory.getJSONList()`) и строятся боевые сущности и wwd;
+- боевые ключи, ранее жившие в `.cfg` (`min_damage`, `max_damage`, `impactCoeff`, `kickback`, `turretRotationSpeed`, `charingTime`, `weakeningCoeff`, `coolingSpeed`, `frezee_speed` и т.п.);
+- `display_props` — переопределения отображаемых строк гаража для значений, которые не выводятся из `mods`.
+
+Отображение в гараже:
+
+- обычные пушки — props генерируются на лету из `mods` (`WeaponPropsBuilder`);
+- спецпушки — props берутся как есть из `propertys_m0..m3` в том же item; при правке боевых характеристик спецпушки эти поля нужно обновлять вручную.
+
+Перезагрузка: консольная команда `rf` перечитывает `WeaponsFactory` (wire + сущности); обновление props в гараже (`GarageItemsLoader`) — только после перезапуска сервера.
+
+Ключи и значения wire — контракт клиента: переименовывать и удалять ключи нельзя, менять значения синхронно с клиентом.
+
+Корпуса — не переведены на эту схему: боевые параметры корпусов по-прежнему в `config/equipment/hulls/*.cfg`.
 
 ### Сеть
 
@@ -244,6 +266,12 @@ type;arg1;arg2;...;end~
 ### Добавить предмет в магазин
 - `src/main/resources/data/json/turrets.json` / `hulls.json` / `colormaps.json` / `inventory.json` / `effects.json`
 - проверить `GarageItemsLoader` и `JSONUtils`
+
+### Изменить характеристики пушки
+- боевые характеристики (урон, скорострельность, разброс и т.д.) — `mods` в `src/main/resources/data/json/turrets.json` / `specialTurrets.json`
+- отображение в гараже обычных пушек пересчитается само (`WeaponPropsBuilder`); у спецпушек — обновить `propertys_m0..m3` в том же item
+- после правки: консольная `rf` перечитает wire и сущности; для обновления гаража — перезапуск сервера
+- подробности: раздел «Конфиги оружия (пушки)» выше
 
 ### Изменить экономику боя
 - фонд: `TankKillModel.addFund`

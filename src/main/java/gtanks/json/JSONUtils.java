@@ -11,15 +11,6 @@ import gtanks.battles.maps.MapsLoader;
 import gtanks.battles.mines.ServerMine;
 import gtanks.battles.tanks.Tank;
 import gtanks.battles.tanks.math.Vector3;
-import gtanks.battles.tanks.weapons.IEntity;
-import gtanks.battles.tanks.weapons.WeaponWeakeningData;
-import gtanks.battles.tanks.weapons.flamethrower.FlamethrowerEntity;
-import gtanks.battles.tanks.weapons.frezee.FrezeeEntity;
-import gtanks.battles.tanks.weapons.isida.IsidaEntity;
-import gtanks.battles.tanks.weapons.ricochet.RicochetEntity;
-import gtanks.battles.tanks.weapons.snowman.SnowmanEntity;
-import gtanks.battles.tanks.weapons.thunder.ThunderEntity;
-import gtanks.battles.tanks.weapons.twins.TwinsEntity;
 import gtanks.collections.FastHashMap;
 import gtanks.lobby.battles.BattleInfo;
 import gtanks.lobby.battles.BattlesList;
@@ -40,7 +31,6 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.concurrent.ThreadLocalRandom;
@@ -744,102 +734,6 @@ public class JSONUtils {
         jobj.put("z", Float.valueOf(bonus.position.z));
         jobj.put("disappearing_time", disappearingTime);
         return jobj.toJSONString();
-    }
-
-    public static JSONObject parseSpecialEntity(IEntity entity) {
-        JSONObject j = new JSONObject();
-        switch (entity.getType()) {
-            case FLAMETHROWER: {
-                FlamethrowerEntity fm = (FlamethrowerEntity)entity;
-                j.put("cooling_speed", fm.coolingSpeed);
-                j.put("cone_angle", Float.valueOf(fm.coneAngle));
-                j.put("heating_speed", fm.heatingSpeed);
-                j.put("heat_limit", fm.heatLimit);
-                j.put("range", Float.valueOf(fm.range));
-                j.put("target_detection_interval", fm.targetDetectionInterval);
-                break;
-            }
-            case TWINS: {
-                TwinsEntity te = (TwinsEntity)entity;
-                j.put("shot_radius", Float.valueOf(te.shotRadius));
-                j.put("shot_range", Float.valueOf(te.shotRange));
-                j.put("shot_speed", Float.valueOf(te.shotSpeed));
-                break;
-            }
-            case ISIDA: {
-                IsidaEntity ie = (IsidaEntity)entity;
-                j.put("angle", Float.valueOf(ie.maxAngle));
-                j.put("capacity", ie.capacity);
-                j.put("chargeRate", ie.chargeRate);
-                j.put("tickPeriod", ie.tickPeriod);
-                j.put("coneAngle", Float.valueOf(ie.lockAngle));
-                j.put("dischargeRate", ie.dischargeRate);
-                j.put("radius", Float.valueOf(ie.maxRadius));
-                break;
-            }
-            case THUNDER: {
-                ThunderEntity the = (ThunderEntity)entity;
-                j.put("impactForce", Float.valueOf(the.impactForce));
-                j.put("maxSplashDamageRadius", Float.valueOf(the.maxSplashDamageRadius));
-                j.put("minSplashDamagePercent", Float.valueOf(the.minSplashDamagePercent));
-                j.put("minSplashDamageRadius", Float.valueOf(the.minSplashDamageRadius));
-                break;
-            }
-            case FREEZE: {
-                FrezeeEntity frezeeEntity = (FrezeeEntity)entity;
-                j.put("damageAreaConeAngle", Float.valueOf(frezeeEntity.damageAreaConeAngle));
-                j.put("damageAreaRange", Float.valueOf(frezeeEntity.damageAreaRange));
-                j.put("energyCapacity", frezeeEntity.energyCapacity);
-                j.put("energyRechargeSpeed", frezeeEntity.energyRechargeSpeed);
-                j.put("energyDischargeSpeed", frezeeEntity.energyDischargeSpeed);
-                j.put("weaponTickMsec", frezeeEntity.weaponTickMsec);
-                break;
-            }
-            case RICOCHET: {
-                RicochetEntity ricochetEntity = (RicochetEntity)entity;
-                j.put("energyCapacity", ricochetEntity.energyCapacity);
-                j.put("energyPerShot", ricochetEntity.energyPerShot);
-                j.put("energyRechargeSpeed", Float.valueOf(ricochetEntity.energyRechargeSpeed));
-                j.put("shotDistance", Float.valueOf(ricochetEntity.shotDistance));
-                j.put("shotRadius", Float.valueOf(ricochetEntity.shotRadius));
-                j.put("shotSpeed", Float.valueOf(ricochetEntity.shotSpeed));
-                break;
-            }
-            case SNOWMAN: {
-                SnowmanEntity se = (SnowmanEntity)entity;
-                j.put("shot_radius", Float.valueOf(se.shotRadius));
-                j.put("shot_range", Float.valueOf(se.shotRange));
-                j.put("shot_speed", Float.valueOf(se.shotSpeed));
-            }
-        }
-        return j;
-    }
-
-    public static String parseWeapons(Collection<IEntity> weapons, HashMap<String, WeaponWeakeningData> wwds) {
-        JSONObject obj = new JSONObject();
-        JSONArray array = new JSONArray();
-        for (IEntity entity : weapons) {
-            JSONObject weapon = new JSONObject();
-            WeaponWeakeningData wwd = wwds.get(entity.getShotData().id);
-            weapon.put("auto_aiming_down", entity.getShotData().autoAimingAngleDown);
-            weapon.put("auto_aiming_up", entity.getShotData().autoAimingAngleUp);
-            weapon.put("num_rays_down", entity.getShotData().numRaysDown);
-            weapon.put("num_rays_up", entity.getShotData().numRaysUp);
-            weapon.put("reload", entity.getShotData().reloadMsec);
-            weapon.put("id", entity.getShotData().id);
-            if (wwd != null) {
-                weapon.put("max_damage_radius", wwd.maximumDamageRadius);
-                weapon.put("min_damage_radius", wwd.minimumDamageRadius);
-                weapon.put("min_damage_percent", wwd.minimumDamagePercent);
-                weapon.put("has_wwd", true);
-            } else {
-                weapon.put("has_wwd", false);
-            }
-            weapon.put("special_entity", JSONUtils.parseSpecialEntity(entity));
-            array.add(weapon);
-        }
-        obj.put("weapons", array);
-        return obj.toJSONString();
     }
 
     public static String parseTankSpec(Tank tank, boolean notSmooth) {

@@ -100,28 +100,47 @@ public class GarageItemsLoader {
                 PropertyItem[] propertysItemM2 = null;
                 PropertyItem[] propertysItemM3 = null;
                 int countModification = typeItem == ItemType.COLOR ? 1 : (typeItem == ItemType.INVENTORY || typeItem == ItemType.PLUGIN ? (int)((Long)item.get("count_modifications")).longValue() : 4);
-                block16: for (int m = 0; m < countModification; ++m) {
-                    JSONArray propertys = (JSONArray)item.get("propertys_m" + m);
-                    PropertyItem[] property = new PropertyItem[propertys.size()];
-                    for (int p = 0; p < propertys.size(); ++p) {
-                        JSONObject prop = (JSONObject)propertys.get(p);
-                        property[p] = new PropertyItem(GarageItemsLoader.getType((String)prop.get("type")), (String)prop.get("value"));
+                // propertys_m* in the JSON win (hand-tuned data, e.g. unlocked
+                // special weapons); generation from mods is the fallback
+                if (typeItem == ItemType.WEAPON && item.containsKey("mods") && !item.containsKey("propertys_m0")) {
+                    JSONObject display = (JSONObject)item.get("display_props");
+                    JSONArray modsArray = (JSONArray)item.get("mods");
+                    boolean specialWeapon = item.get("special_item") != null && (Boolean)item.get("special_item");
+                    PropertyItem[] generatedM0 = WeaponPropsBuilder.build(id, (JSONObject)modsArray.get(0), display);
+                    propertysItemM0 = generatedM0;
+                    if (specialWeapon && !id.equals("snowman")) {
+                        propertysItemM1 = new PropertyItem[0];
+                        propertysItemM2 = new PropertyItem[0];
+                        propertysItemM3 = WeaponPropsBuilder.typesOnly(generatedM0);
+                    } else {
+                        propertysItemM1 = WeaponPropsBuilder.build(id, (JSONObject)modsArray.get(1), display);
+                        propertysItemM2 = WeaponPropsBuilder.build(id, (JSONObject)modsArray.get(2), display);
+                        propertysItemM3 = WeaponPropsBuilder.build(id, (JSONObject)modsArray.get(3), display);
                     }
-                    switch (m) {
-                        case 0: {
-                            propertysItemM0 = property;
-                            continue block16;
+                } else {
+                    block16: for (int m = 0; m < countModification; ++m) {
+                        JSONArray propertys = (JSONArray)item.get("propertys_m" + m);
+                        PropertyItem[] property = new PropertyItem[propertys.size()];
+                        for (int p = 0; p < propertys.size(); ++p) {
+                            JSONObject prop = (JSONObject)propertys.get(p);
+                            property[p] = new PropertyItem(GarageItemsLoader.getType((String)prop.get("type")), (String)prop.get("value"));
                         }
-                        case 1: {
-                            propertysItemM1 = property;
-                            continue block16;
-                        }
-                        case 2: {
-                            propertysItemM2 = property;
-                            continue block16;
-                        }
-                        case 3: {
-                            propertysItemM3 = property;
+                        switch (m) {
+                            case 0: {
+                                propertysItemM0 = property;
+                                continue block16;
+                            }
+                            case 1: {
+                                propertysItemM1 = property;
+                                continue block16;
+                            }
+                            case 2: {
+                                propertysItemM2 = property;
+                                continue block16;
+                            }
+                            case 3: {
+                                propertysItemM3 = property;
+                            }
                         }
                     }
                 }

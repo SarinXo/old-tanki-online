@@ -4,8 +4,8 @@
 package gtanks.battles.spectator;
 
 import gtanks.battles.BattlefieldModel;
-import gtanks.battles.ShotsDataProvider;
 import gtanks.battles.spectator.SpectatorModel;
+import gtanks.battles.tanks.loaders.WeaponsFactory;
 import gtanks.commands.Command;
 import gtanks.commands.Type;
 import gtanks.json.JSONUtils;
@@ -88,7 +88,7 @@ implements IDisconnectListener {
     }
 
     private void sendShotsData() {
-        this.sendCommand(Type.BATTLE, "init_shots_data;" + ShotsDataProvider.get());
+        this.sendCommand(Type.BATTLE, "init_shots_data;" + WeaponsFactory.getJSONList());
     }
 
     @Override

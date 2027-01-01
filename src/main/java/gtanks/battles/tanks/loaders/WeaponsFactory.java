@@ -1,6 +1,3 @@
-/*
- * Decompiled with CFR 0.153-SNAPSHOT (d6f6758-dirty).
- */
 package gtanks.battles.tanks.loaders;
 
 import gtanks.battles.BattlefieldModel;
@@ -31,184 +28,172 @@ import gtanks.battles.tanks.weapons.thunder.ThunderHalloweenModel;
 import gtanks.battles.tanks.weapons.thunder.ThunderModel;
 import gtanks.battles.tanks.weapons.twins.TwinsEntity;
 import gtanks.battles.tanks.weapons.twins.TwinsModel;
-import gtanks.json.JSONUtils;
 import gtanks.logger.Logger;
 import gtanks.logger.Type;
 import gtanks.main.ServerException;
-import gtanks.utils.StringUtils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.io.IOException;
-import java.util.Collection;
 import java.util.HashMap;
-import java.util.Map;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import org.json.simple.parser.ParseException;
 
 public class WeaponsFactory {
-    private static HashMap<String, IEntity> weapons = new HashMap();
-    private static HashMap<String, WeaponWeakeningData> wwd = new HashMap();
-    private static String jsonListWeapons;
+    private static final String[] WEAPON_FILES = {"turrets.json", "specialTurrets.json"};
+    private static final String[] WIRE_KEYS = {"reload", "auto_aiming_down", "auto_aiming_up", "num_rays_down", "num_rays_up", "max_damage_radius", "min_damage_radius", "min_damage_percent", "has_wwd", "special_entity"};
+    private static final HashMap<String, IEntity> weapons = new HashMap();
+    private static final HashMap<String, WeaponWeakeningData> wwd = new HashMap();
+    private static String jsonListWeapons = "{\"weapons\":[]}";
 
     public static IWeapon getWeapon(String turretId, BattlefieldPlayerController tank, BattlefieldModel battle) {
         String turret;
         return switch (turret = turretId.split("_m")[0]) {
-            case "smoky" -> new SmokyModel((SmokyEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), battle, tank);
-            case "smokyxt" -> new SmokyModel((SmokyEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), battle, tank);
-            case "flamethrower" -> new FlamethrowerModel((FlamethrowerEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "flamethrowerhw" -> new FlamethrowerModel((FlamethrowerEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "twins" -> new TwinsModel((TwinsEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), tank, battle);
-            case "twinsxt" -> new TwinsModel((TwinsEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), tank, battle);
-            case "railgun" -> new RailgunModel((RailgunEntity)WeaponsFactory.getEntity(turretId), tank, battle);
-            case "railgunxt" -> new RailgunModel((RailgunEntity)WeaponsFactory.getEntity(turretId), tank, battle);
-            case "isida" -> new IsidaModel((IsidaEntity)WeaponsFactory.getEntity(turretId), tank, battle);
-            case "thunder" -> new ThunderModel((ThunderEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "hwthunder" -> new ThunderHalloweenModel((ThunderEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "frezee" -> new FrezeeModel((FrezeeEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "frezeeny" -> new FrezeeModel((FrezeeEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "ricochet" -> new RicochetModel((RicochetEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "pumpkingun" -> new RicochetModel((RicochetEntity)WeaponsFactory.getEntity(turretId), battle, tank);
-            case "snowman" -> new SnowmanModel((SnowmanEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), tank, battle);
-            case "shaft" -> new ShaftModel((ShaftEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), battle, tank);
-            case "isidahw" -> new IsidaTESTModel((IsidaEntity)WeaponsFactory.getEntity(turretId), tank, battle);
-            case "bfg" -> new ThunderModel((ThunderEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "smoky", "smokyxt" ->
+                new SmokyModel((SmokyEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), battle, tank);
+            case "twins", "twinsxt" ->
+                new TwinsModel((TwinsEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), tank, battle);
+            case "railgun", "railgunxt" ->
+                new RailgunModel((RailgunEntity)WeaponsFactory.getEntity(turretId), tank, battle);
+            case "ricochet", "pumpkingun" ->
+                new RicochetModel((RicochetEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "thunder", "bfg" ->
+                new ThunderModel((ThunderEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "hwthunder" ->
+                new ThunderHalloweenModel((ThunderEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "flamethrower", "flamethrowerhw" ->
+                new FlamethrowerModel((FlamethrowerEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "frezee", "frezeeny" ->
+                new FrezeeModel((FrezeeEntity)WeaponsFactory.getEntity(turretId), battle, tank);
+            case "isida" ->
+                new IsidaModel((IsidaEntity)WeaponsFactory.getEntity(turretId), tank, battle);
+            case "isidahw" ->
+                new IsidaTESTModel((IsidaEntity)WeaponsFactory.getEntity(turretId), tank, battle);
+            case "snowman" ->
+                new SnowmanModel((SnowmanEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), tank, battle);
+            case "shaft" ->
+                new ShaftModel((ShaftEntity)WeaponsFactory.getEntity(turretId), WeaponsFactory.getWwd(turretId), battle, tank);
             default -> new RailgunModel((RailgunEntity)WeaponsFactory.getEntity("railgun_m0"), tank, battle);
         };
     }
 
-    public static void init(String path2config) {
+    public static void init(String path2json) {
         weapons.clear();
+        wwd.clear();
         Logger.log("Weapons Factory inited. Loading weapons...");
         try {
-            File folder = new File(path2config);
-            for (File config : folder.listFiles()) {
-                if (!config.getName().endsWith(".cfg")) {
-                    throw new ServerException("In folder " + path2config + " find non-configuration file: " + config.getName());
+            JSONArray wire = new JSONArray();
+            for (String fileName : WEAPON_FILES) {
+                File file = new File(path2json, fileName);
+                Logger.log("Loading " + fileName + "...");
+                JSONObject root = (JSONObject)new JSONParser().parse(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8));
+                for (Object itemObj : (JSONArray)root.get("items")) {
+                    JSONObject item = (JSONObject)itemObj;
+                    String family = (String)item.get("id");
+                    JSONArray mods = (JSONArray)item.get("mods");
+                    for (int m = 0; m < mods.size(); ++m) {
+                        JSONObject mod = (JSONObject)mods.get(m);
+                        wire.add(toWire(family + "_m" + m, mod));
+                        if (!mod.containsKey("min_damage")) {
+                            continue;
+                        }
+                        String id = family + "_m" + m;
+                        weapons.put(id, buildEntity(family, id, mod));
+                        WeaponWeakeningData weakening = buildWwd(family, mod);
+                        if (weakening != null) {
+                            wwd.put(id, weakening);
+                        }
+                    }
                 }
-                Logger.log("Loading " + config.getName() + "...");
-                WeaponsFactory.parse(config);
             }
-            jsonListWeapons = JSONUtils.parseWeapons(WeaponsFactory.getEntitys(), wwd);
-        } catch (Exception var7) {
-            var7.printStackTrace();
-            Logger.log(Type.ERROR, "Loading entitys weapons failed. " + var7.getMessage());
+            JSONObject json = new JSONObject();
+            json.put("weapons", wire);
+            jsonListWeapons = json.toJSONString();
+        } catch (Exception error) {
+            error.printStackTrace();
+            Logger.log(Type.ERROR, "Loading weapons failed. " + error.getMessage());
         }
     }
 
-    private static void parse(File json) throws IOException, ParseException {
-        JSONParser parser = new JSONParser();
-        JSONObject jobj = (JSONObject)parser.parse(new InputStreamReader(new FileInputStream(json), StandardCharsets.UTF_8));
-        String type = (String)jobj.get("type");
-        for (Object item : (JSONArray)jobj.get("params")) {
-            JSONObject jitem = (JSONObject)item;
-            String modification = (String)jitem.get("modification");
-            String id = StringUtils.concatStrings(type, "_", modification);
-            ShotData shotData = new ShotData(id, WeaponsFactory.getDouble(jitem.get("autoAimingAngleDown")), WeaponsFactory.getDouble(jitem.get("autoAimingAngleUp")), (int)((Long)jitem.get("numRaysDown")).longValue(), (int)((Long)jitem.get("numRaysUp")).longValue(), (int)((Long)jitem.get("reloadMsec")).longValue(), (float)((Double)jitem.get("impactCoeff")).doubleValue(), (float)((Double)jitem.get("kickback")).doubleValue(), (float)((Double)jitem.get("turretRotationAccel")).doubleValue(), (float)((Double)jitem.get("turretRotationSpeed")).doubleValue());
-            IEntity entity = null;
-            switch (type) {
-                case "smoky": {
-                    WeaponWeakeningData wwd = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new SmokyEntity(shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    WeaponsFactory.wwd.put(id, wwd);
-                    break;
-                }
-                case "smokyxt": {
-                    WeaponWeakeningData wwd = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new SmokyEntity(shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    WeaponsFactory.wwd.put(id, wwd);
-                    break;
-                }
-                case "flamethrower": {
-                    entity = new FlamethrowerEntity((int)((Long)jitem.get("target_detection_interval")).longValue(), (float)((Double)jitem.get("range")).doubleValue(), (float)((Double)jitem.get("cone_angle")).doubleValue(), (int)((Long)jitem.get("heating_speed")).longValue(), (int)((Long)jitem.get("cooling_speed")).longValue(), (int)((Long)jitem.get("heat_limit")).longValue(), shotData, (float)((Double)jitem.get("max_damage")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue());
-                    break;
-                }
-                case "flamethrowerhw": {
-                    entity = new FlamethrowerEntity((int)((Long)jitem.get("target_detection_interval")).longValue(), (float)((Double)jitem.get("range")).doubleValue(), (float)((Double)jitem.get("cone_angle")).doubleValue(), (int)((Long)jitem.get("heating_speed")).longValue(), (int)((Long)jitem.get("cooling_speed")).longValue(), (int)((Long)jitem.get("heat_limit")).longValue(), shotData, (float)((Double)jitem.get("max_damage")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue());
-                    break;
-                }
-                case "twins": {
-                    WeaponWeakeningData wwdTwins = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new TwinsEntity((float)((Double)jitem.get("shot_range")).doubleValue(), (float)((Double)jitem.get("shot_speed")).doubleValue(), (float)((Double)jitem.get("shot_radius")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    wwd.put(id, wwdTwins);
-                    break;
-                }
-                case "twinsxt": {
-                    WeaponWeakeningData wwdTwins = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new TwinsEntity((float)((Double)jitem.get("shot_range")).doubleValue(), (float)((Double)jitem.get("shot_speed")).doubleValue(), (float)((Double)jitem.get("shot_radius")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    wwd.put(id, wwdTwins);
-                    break;
-                }
-                case "railgun": {
-                    entity = new RailgunEntity(shotData, (int)((Long)jitem.get("charingTime")).longValue(), (int)((Long)jitem.get("weakeningCoeff")).longValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    break;
-                }
-                case "railgunxt": {
-                    entity = new RailgunEntity(shotData, (int)((Long)jitem.get("charingTime")).longValue(), (int)((Long)jitem.get("weakeningCoeff")).longValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    break;
-                }
-                case "isida": {
-                    entity = new IsidaEntity((int)((Long)jitem.get("capacity")).longValue(), (int)((Long)jitem.get("chargeRate")).longValue(), (int)((Long)jitem.get("dischargeRate")).longValue(), (int)((Long)jitem.get("tickPeriod")).longValue(), (float)((Double)jitem.get("lockAngle")).doubleValue(), (float)((Double)jitem.get("lockAngleCos")).doubleValue(), (float)((Double)jitem.get("maxAngle")).doubleValue(), (float)((Double)jitem.get("maxAngleCos")).doubleValue(), (float)((Double)jitem.get("maxRadius")).doubleValue(), shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    break;
-                }
-                case "isidahw": {
-                    entity = new IsidaEntity((int)((Long)jitem.get("capacity")).longValue(), (int)((Long)jitem.get("chargeRate")).longValue(), (int)((Long)jitem.get("dischargeRate")).longValue(), (int)((Long)jitem.get("tickPeriod")).longValue(), (float)((Double)jitem.get("lockAngle")).doubleValue(), (float)((Double)jitem.get("lockAngleCos")).doubleValue(), (float)((Double)jitem.get("maxAngle")).doubleValue(), (float)((Double)jitem.get("maxAngleCos")).doubleValue(), (float)((Double)jitem.get("maxRadius")).doubleValue(), shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue());
-                    break;
-                }
-                case "thunder": {
-                    WeaponWeakeningData wwdThunder = new WeaponWeakeningData((Double)jitem.get("maxSplashDamageRadius"), (Double)jitem.get("minSplashDamageRadius"), (Double)jitem.get("minSplashDamagePercent"));
-                    entity = new ThunderEntity((float)((Double)jitem.get("maxSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamagePercent")).doubleValue(), (float)((Double)jitem.get("impactForce")).doubleValue(), shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), wwdThunder);
-                    wwd.put(id, wwdThunder);
-                    break;
-                }
-                case "frezee": {
-                    entity = new FrezeeEntity((float)((Double)jitem.get("damageAreaConeAngle")).doubleValue(), (float)((Double)jitem.get("damageAreaRange")).doubleValue(), (int)((Long)jitem.get("energyCapacity")).longValue(), (int)((Long)jitem.get("energyDischargeSpeed")).longValue(), (int)((Long)jitem.get("energyRechargeSpeed")).longValue(), (int)((Long)jitem.get("weaponTickMsec")).longValue(), (float)((Double)jitem.get("coolingSpeed")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    break;
-                }
-                case "frezeeny": {
-                    entity = new FrezeeEntity((float)((Double)jitem.get("damageAreaConeAngle")).doubleValue(), (float)((Double)jitem.get("damageAreaRange")).doubleValue(), (int)((Long)jitem.get("energyCapacity")).longValue(), (int)((Long)jitem.get("energyDischargeSpeed")).longValue(), (int)((Long)jitem.get("energyRechargeSpeed")).longValue(), (int)((Long)jitem.get("weaponTickMsec")).longValue(), (float)((Double)jitem.get("coolingSpeed")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    break;
-                }
-                case "ricochet": {
-                    WeaponWeakeningData wwdRicochet = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new RicochetEntity((float)((Double)jitem.get("shotRadius")).doubleValue(), (float)((Double)jitem.get("shotSpeed")).doubleValue(), (int)((Long)jitem.get("energyCapacity")).longValue(), (int)((Long)jitem.get("energyPerShot")).longValue(), (float)((Double)jitem.get("energyRechargeSpeed")).doubleValue(), (float)((Double)jitem.get("shotDistance")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    wwd.put(id, wwdRicochet);
-                    break;
-                }
-                case "pumpkingun": {
-                    WeaponWeakeningData wwdRicochet = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new RicochetEntity((float)((Double)jitem.get("shotRadius")).doubleValue(), (float)((Double)jitem.get("shotSpeed")).doubleValue(), (int)((Long)jitem.get("energyCapacity")).longValue(), (int)((Long)jitem.get("energyPerShot")).longValue(), (float)((Double)jitem.get("energyRechargeSpeed")).doubleValue(), (float)((Double)jitem.get("shotDistance")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), shotData);
-                    wwd.put(id, wwdRicochet);
-                    break;
-                }
-                case "snowman": {
-                    WeaponWeakeningData wwdSnowman = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new SnowmanEntity((float)((Double)jitem.get("shot_range")).doubleValue(), (float)((Double)jitem.get("shot_speed")).doubleValue(), (float)((Double)jitem.get("shot_radius")).doubleValue(), (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), (float)((Double)jitem.get("frezee_speed")).doubleValue(), shotData);
-                    wwd.put(id, wwdSnowman);
-                    break;
-                }
-                case "bfg": {
-                    WeaponWeakeningData wwdThunder = new WeaponWeakeningData((Double)jitem.get("maxSplashDamageRadius"), (Double)jitem.get("minSplashDamageRadius"), (Double)jitem.get("minSplashDamagePercent"));
-                    entity = new ThunderEntity((float)((Double)jitem.get("maxSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamagePercent")).doubleValue(), (float)((Double)jitem.get("impactForce")).doubleValue(), shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), wwdThunder);
-                    wwd.put(id, wwdThunder);
-                    break;
-                }
-                case "hwthunder": {
-                    WeaponWeakeningData wwdThunder = new WeaponWeakeningData((Double)jitem.get("maxSplashDamageRadius"), (Double)jitem.get("minSplashDamageRadius"), (Double)jitem.get("minSplashDamagePercent"));
-                    entity = new ThunderEntity((float)((Double)jitem.get("maxSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamageRadius")).doubleValue(), (float)((Double)jitem.get("minSplashDamagePercent")).doubleValue(), (float)((Double)jitem.get("impactForce")).doubleValue(), shotData, (float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), wwdThunder);
-                    wwd.put(id, wwdThunder);
-                    break;
-                }
-                case "shaft": {
-                    WeaponWeakeningData shaftwwd = new WeaponWeakeningData((Double)jitem.get("max_damage_radius"), (Double)jitem.get("min_damage_percent"), (Double)jitem.get("min_damage_radius"));
-                    entity = new ShaftEntity((float)((Double)jitem.get("min_damage")).doubleValue(), (float)((Double)jitem.get("max_damage")).doubleValue(), (float)((Double)jitem.get("fov_max_damage")).doubleValue(), (float)((Double)jitem.get("max_energy")).doubleValue(), (float)((Double)jitem.get("charge_rate")).doubleValue(), (float)((Double)jitem.get("discharge_rate")).doubleValue(), (float)((Double)jitem.get("elevation_angle_up")).doubleValue(), (float)((Double)jitem.get("elevation_angle_down")).doubleValue(), (float)((Double)jitem.get("vertical_targeting_speed")).doubleValue(), (float)((Double)jitem.get("horizontal_targeting_speed")).doubleValue(), (float)((Double)jitem.get("inital_fov")).doubleValue(), (float)((Double)jitem.get("minimum_fov")).doubleValue(), (float)((Double)jitem.get("shrubs_hiding_radius_min")).doubleValue(), (float)((Double)jitem.get("shrubs_hiding_radius_max")).doubleValue(), (float)((Double)jitem.get("impact_quick_shot")).doubleValue(), shotData);
-                    wwd.put(id, shaftwwd);
-                }
+    private static JSONObject toWire(String id, JSONObject mod) {
+        JSONObject wire = new JSONObject();
+        wire.put("id", id);
+        for (String key : WIRE_KEYS) {
+            if (mod.containsKey(key)) {
+                wire.put(key, mod.get(key));
             }
-            weapons.put(id, entity);
+        }
+        return wire;
+    }
+
+    private static IEntity buildEntity(String family, String id, JSONObject mod) throws ServerException {
+        JSONObject se = mod.containsKey("special_entity") ? (JSONObject)mod.get("special_entity") : new JSONObject();
+        ShotData shotData = new ShotData(id,
+                dbl(mod.get("auto_aiming_down")),
+                dbl(mod.get("auto_aiming_up")),
+                (int)dbl(mod.get("num_rays_down")),
+                (int)dbl(mod.get("num_rays_up")),
+                (int)dbl(mod.get("reload")),
+                flt(mod, "impactCoeff"),
+                flt(mod, "kickback"),
+                flt(mod, "turretRotationAccel"),
+                flt(mod, "turretRotationSpeed"));
+        switch (family) {
+            case "smoky":
+            case "smokyxt":
+                return new SmokyEntity(shotData, flt(mod, "min_damage"), flt(mod, "max_damage"));
+            case "flamethrower":
+            case "flamethrowerhw":
+                return new FlamethrowerEntity((int)dbl(se.get("target_detection_interval")), flt(se, "range"), flt(se, "cone_angle"), (int)dbl(se.get("heating_speed")), (int)dbl(se.get("cooling_speed")), (int)dbl(se.get("heat_limit")), shotData, flt(mod, "max_damage"), flt(mod, "min_damage"));
+            case "twins":
+            case "twinsxt":
+                return new TwinsEntity(flt(se, "shot_range"), flt(se, "shot_speed"), flt(se, "shot_radius"), flt(mod, "min_damage"), flt(mod, "max_damage"), shotData);
+            case "railgun":
+            case "railgunxt":
+                return new RailgunEntity(shotData, (int)dbl(mod.get("charingTime")), (int)dbl(mod.get("weakeningCoeff")), flt(mod, "min_damage"), flt(mod, "max_damage"));
+            case "ricochet":
+            case "pumpkingun":
+                return new RicochetEntity(flt(se, "shotRadius"), flt(se, "shotSpeed"), (int)dbl(se.get("energyCapacity")), (int)dbl(se.get("energyPerShot")), flt(se, "energyRechargeSpeed"), flt(se, "shotDistance"), flt(mod, "min_damage"), flt(mod, "max_damage"), shotData);
+            case "thunder":
+            case "hwthunder":
+            case "bfg":
+                return new ThunderEntity(flt(se, "maxSplashDamageRadius"), flt(se, "minSplashDamageRadius"), flt(se, "minSplashDamagePercent"), flt(se, "impactForce"), shotData, flt(mod, "min_damage"), flt(mod, "max_damage"), buildWwd(family, mod));
+            case "frezee":
+            case "frezeeny":
+                return new FrezeeEntity(flt(se, "damageAreaConeAngle"), flt(se, "damageAreaRange"), (int)dbl(se.get("energyCapacity")), (int)dbl(se.get("energyDischargeSpeed")), (int)dbl(se.get("energyRechargeSpeed")), (int)dbl(se.get("weaponTickMsec")), flt(mod, "coolingSpeed"), flt(mod, "min_damage"), flt(mod, "max_damage"), shotData);
+            case "isida":
+            case "isidahw":
+                return new IsidaEntity((int)dbl(se.get("capacity")), (int)dbl(se.get("chargeRate")), (int)dbl(se.get("dischargeRate")), (int)dbl(se.get("tickPeriod")), flt(se, "coneAngle"), flt(mod, "lockAngleCos"), flt(se, "angle"), flt(mod, "maxAngleCos"), flt(se, "radius"), shotData, flt(mod, "min_damage"), flt(mod, "max_damage"));
+            case "snowman":
+                return new SnowmanEntity(flt(se, "shot_range"), flt(se, "shot_speed"), flt(se, "shot_radius"), flt(mod, "min_damage"), flt(mod, "max_damage"), flt(mod, "frezee_speed"), shotData);
+            case "shaft":
+                return new ShaftEntity(flt(mod, "min_damage"), flt(mod, "max_damage"), flt(mod, "fov_max_damage"), flt(se, "max_energy"), flt(se, "charge_rate"), flt(se, "discharge_rate"), flt(se, "elevation_angle_up"), flt(se, "elevation_angle_down"), flt(se, "vertical_targeting_speed"), flt(se, "horizontal_targeting_speed"), flt(se, "inital_fov"), flt(se, "minimum_fov"), flt(se, "shrubs_hiding_radius_min"), flt(se, "shrubs_hiding_radius_max"), flt(se, "impact_quick_shot"), shotData);
+            default: {
+                throw new ServerException("Unknown weapon family: " + family);
+            }
+        }
+    }
+
+    private static WeaponWeakeningData buildWwd(String family, JSONObject mod) {
+        JSONObject se = mod.containsKey("special_entity") ? (JSONObject)mod.get("special_entity") : new JSONObject();
+        switch (family) {
+            case "thunder":
+            case "hwthunder":
+            case "bfg":
+                // preserved from the old cfg parser: splash-key arg order (max, minRadius, minPercent)
+                return new WeaponWeakeningData(dbl(se.get("maxSplashDamageRadius")), dbl(se.get("minSplashDamageRadius")), dbl(se.get("minSplashDamagePercent")));
+            case "smoky":
+            case "smokyxt":
+            case "twins":
+            case "twinsxt":
+            case "ricochet":
+            case "pumpkingun":
+            case "snowman":
+            case "shaft":
+                return new WeaponWeakeningData(dbl(mod.get("max_damage_radius")), dbl(mod.get("min_damage_percent")), dbl(mod.get("min_damage_radius")));
+            default:
+                return null;
         }
     }
 
@@ -220,29 +205,18 @@ public class WeaponsFactory {
         return weapons.get(id);
     }
 
-    public static String getId(IEntity entity) {
-        String id = null;
-        for (Map.Entry<String, IEntity> entry : weapons.entrySet()) {
-            if (!entry.getValue().equals(entity)) continue;
-            id = entry.getKey();
-        }
-        return id;
-    }
-
-    private static double getDouble(Object obj) {
-        try {
-            return (Double)obj;
-        } catch (Exception var2) {
-            return ((Long)obj).longValue();
-        }
-    }
-
-    public static Collection<IEntity> getEntitys() {
-        return weapons.values();
-    }
-
     public static String getJSONList() {
         return jsonListWeapons;
     }
-}
 
+    private static double dbl(Object value) {
+        if (value instanceof Number) {
+            return ((Number)value).doubleValue();
+        }
+        throw new IllegalArgumentException("Expected a number, got: " + value);
+    }
+
+    private static float flt(JSONObject source, String key) {
+        return (float)dbl(source.get(key));
+    }
+}

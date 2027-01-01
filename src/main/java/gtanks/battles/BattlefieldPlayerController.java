@@ -205,7 +205,7 @@ Comparable<BattlefieldPlayerController> {
     }
 
     public void sendShotsData() {
-        this.send(gtanks.commands.Type.BATTLE, "init_shots_data;" + ShotsDataProvider.get());
+        this.send(gtanks.commands.Type.BATTLE, "init_shots_data;" + WeaponsFactory.getJSONList());
     }
 
     public void parseAndMove(String[] args) {

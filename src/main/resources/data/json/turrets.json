@@ -16,60 +16,86 @@
       "rang_m1": "3",
       "rang_m2": "5",
       "rang_m3": "7",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "4 - 16"
+          "has_wwd": true,
+          "reload": 2000,
+          "max_damage_radius": 50.0,
+          "min_damage_percent": 20.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 4,
+          "max_damage": 16,
+          "impactCoeff": 1,
+          "kickback": 1.1,
+          "turretRotationAccel": 1,
+          "turretRotationSpeed": 1
         },
         {
-          "type": "shot_frequency",
-          "value": "30.0"
+          "has_wwd": true,
+          "reload": 1900,
+          "max_damage_radius": 50.0,
+          "min_damage_percent": 20.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 5,
+          "max_damage": 17,
+          "impactCoeff": 1.05,
+          "kickback": 1.1,
+          "turretRotationAccel": 1.1,
+          "turretRotationSpeed": 1.1
         },
         {
-          "type": "turret_turn_speed",
-          "value": "57.3"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "5 - 17"
+          "has_wwd": true,
+          "reload": 1750,
+          "max_damage_radius": 50.0,
+          "min_damage_percent": 20.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 6,
+          "max_damage": 20,
+          "impactCoeff": 1.15,
+          "kickback": 1.5,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3
         },
         {
-          "type": "shot_frequency",
-          "value": "31.6"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "63.0"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "6 - 20"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "34.3"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "74.5"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "8 - 24"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "37.5"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "103.1"
+          "has_wwd": true,
+          "reload": 1600,
+          "max_damage_radius": 50.0,
+          "min_damage_percent": 20.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 8,
+          "max_damage": 24,
+          "impactCoeff": 1.3,
+          "kickback": 1.1,
+          "turretRotationAccel": 1.8,
+          "turretRotationSpeed": 1.8
         }
       ]
     },
@@ -88,76 +114,114 @@
       "rang_m1": "5",
       "rang_m2": "7",
       "rang_m3": "9",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage_per_second",
-          "value": "12"
+          "has_wwd": true,
+          "reload": 2000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "cooling_speed": 50,
+            "heating_speed": 200,
+            "target_detection_interval": 500,
+            "heat_limit": 1000,
+            "cone_angle": 0.349066,
+            "range": 23.494118
+          },
+          "charingTime": 10,
+          "weakeningCoeff": 0,
+          "min_damage": 12,
+          "max_damage": 12,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.6,
+          "turretRotationSpeed": 1.6
         },
         {
-          "type": "turret_turn_speed",
-          "value": "91.7"
+          "has_wwd": true,
+          "reload": 1786,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "cooling_speed": 60.0,
+            "heating_speed": 200.0,
+            "target_detection_interval": 500,
+            "heat_limit": 1000.0,
+            "cone_angle": 0.349066,
+            "range": 23.494118
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 14,
+          "max_damage": 14,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.8,
+          "turretRotationSpeed": 1.8
         },
         {
-          "type": "cone_angle",
-          "value": "20"
+          "has_wwd": true,
+          "reload": 1250,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "cooling_speed": 80,
+            "heating_speed": 200,
+            "target_detection_interval": 500,
+            "heat_limit": 1000,
+            "cone_angle": 0.349066,
+            "range": 23.494118
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 18,
+          "max_damage": 18,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 2.2,
+          "turretRotationSpeed": 2.2
         },
         {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage_per_second",
-          "value": "14"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "103.1"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage_per_second",
-          "value": "18"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "126.1"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage_per_second",
-          "value": "24"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "171.9"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
+          "has_wwd": true,
+          "reload": 1000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "cooling_speed": 100,
+            "heating_speed": 200,
+            "target_detection_interval": 500,
+            "heat_limit": 1000,
+            "cone_angle": 0.349066,
+            "range": 23.494118
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 24,
+          "max_damage": 24,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 3,
+          "turretRotationSpeed": 3
         }
       ]
     },
@@ -176,76 +240,102 @@
       "rang_m1": "6",
       "rang_m2": "8",
       "rang_m3": "10",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "3 - 5"
+          "has_wwd": true,
+          "reload": 370,
+          "max_damage_radius": 40.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 60.0,
+          "num_rays_up": 88,
+          "auto_aiming_down": 0.244346,
+          "num_rays_down": 112,
+          "auto_aiming_up": 0.191986,
+          "special_entity": {
+            "shot_radius": 1.03,
+            "shot_speed": 90.0,
+            "shot_range": 60.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 2,
+          "max_damage": 5,
+          "impactCoeff": 0.6,
+          "kickback": 0.2,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3
         },
         {
-          "type": "shot_frequency",
-          "value": "160.0"
+          "has_wwd": true,
+          "reload": 400,
+          "max_damage_radius": 40.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 60.0,
+          "num_rays_up": 88,
+          "auto_aiming_down": 0.244346,
+          "num_rays_down": 112,
+          "auto_aiming_up": 0.191986,
+          "special_entity": {
+            "shot_radius": 1.03,
+            "shot_speed": 90.0,
+            "shot_range": 60.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 3,
+          "max_damage": 6,
+          "impactCoeff": 0.7,
+          "kickback": 0.2,
+          "turretRotationAccel": 1.45,
+          "turretRotationSpeed": 1.45
         },
         {
-          "type": "turret_turn_speed",
-          "value": "74.5"
+          "has_wwd": true,
+          "reload": 370,
+          "max_damage_radius": 40.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 60.0,
+          "num_rays_up": 88,
+          "auto_aiming_down": 0.244346,
+          "num_rays_down": 112,
+          "auto_aiming_up": 0.191986,
+          "special_entity": {
+            "shot_radius": 1.03,
+            "shot_speed": 90.0,
+            "shot_range": 60.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 4,
+          "max_damage": 7,
+          "impactCoeff": 0.75,
+          "kickback": 0.2,
+          "turretRotationAccel": 1.7,
+          "turretRotationSpeed": 1.7
         },
         {
-          "type": "shot_range",
-          "value": "60"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "4 - 6"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "150.0"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "83.1"
-        },
-        {
-          "type": "shot_range",
-          "value": "60"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "5 -7"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "160.0"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "97.4"
-        },
-        {
-          "type": "shot_range",
-          "value": "60"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "6 - 8"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "181.8"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "120.3"
-        },
-        {
-          "type": "shot_range",
-          "value": "60"
+          "has_wwd": true,
+          "reload": 330,
+          "max_damage_radius": 40.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 60.0,
+          "num_rays_up": 88,
+          "auto_aiming_down": 0.244346,
+          "num_rays_down": 112,
+          "auto_aiming_up": 0.191986,
+          "special_entity": {
+            "shot_radius": 1.03,
+            "shot_speed": 90.0,
+            "shot_range": 60.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 5,
+          "max_damage": 6,
+          "impactCoeff": 0.75,
+          "kickback": 0.2,
+          "turretRotationAccel": 2.1,
+          "turretRotationSpeed": 2.1
         }
       ]
     },
@@ -264,60 +354,74 @@
       "rang_m1": "8",
       "rang_m2": "9",
       "rang_m3": "10",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "30 - 45"
+          "has_wwd": false,
+          "reload": 6400,
+          "num_rays_up": 56,
+          "auto_aiming_down": 0.174533,
+          "num_rays_down": 81,
+          "auto_aiming_up": 0.122173,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 30,
+          "max_damage": 45,
+          "impactCoeff": 3.1,
+          "kickback": 2.3,
+          "turretRotationAccel": 0.6,
+          "turretRotationSpeed": 0.6
         },
         {
-          "type": "shot_frequency",
-          "value": "8.0"
+          "has_wwd": false,
+          "reload": 6200,
+          "num_rays_up": 56,
+          "auto_aiming_down": 0.174533,
+          "num_rays_down": 81,
+          "auto_aiming_up": 0.122173,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 34,
+          "max_damage": 51,
+          "impactCoeff": 2.5,
+          "kickback": 1.7,
+          "turretRotationAccel": 0.6,
+          "turretRotationSpeed": 0.7
         },
         {
-          "type": "turret_turn_speed",
-          "value": "34.4"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "34 - 51"
+          "has_wwd": false,
+          "reload": 6000,
+          "num_rays_up": 56,
+          "auto_aiming_down": 0.174533,
+          "num_rays_down": 81,
+          "auto_aiming_up": 0.122173,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 42,
+          "max_damage": 67,
+          "impactCoeff": 3.3,
+          "kickback": 2.24,
+          "turretRotationAccel": 1,
+          "turretRotationSpeed": 1
         },
         {
-          "type": "shot_frequency",
-          "value": "8.2"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "40.1"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "42 - 67"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "8.5"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "57.3"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "55 - 85"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "8.7"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "80.2"
+          "has_wwd": false,
+          "reload": 5800,
+          "num_rays_up": 56,
+          "auto_aiming_down": 0.174533,
+          "num_rays_down": 81,
+          "auto_aiming_up": 0.122173,
+          "special_entity": {},
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 55,
+          "max_damage": 85,
+          "impactCoeff": 3.3,
+          "kickback": 2.2,
+          "turretRotationAccel": 1.4,
+          "turretRotationSpeed": 1.4
         }
       ]
     },
@@ -336,76 +440,106 @@
       "rang_m1": "10",
       "rang_m2": "11",
       "rang_m3": "12",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "heal_rate",
-          "value": "12"
+          "has_wwd": false,
+          "reload": 2000,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "chargeRate": 50,
+            "coneAngle": 450.0,
+            "angle": 45.0,
+            "radius": 15.0,
+            "tickPeriod": 500,
+            "capacity": 1000,
+            "dischargeRate": 200
+          },
+          "min_damage": 12,
+          "max_damage": 12,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3,
+          "lockAngleCos": 0,
+          "maxAngleCos": 0
         },
         {
-          "type": "vampire_rate",
-          "value": "12"
+          "has_wwd": false,
+          "reload": 1786,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "chargeRate": 60.0,
+            "coneAngle": 450.0,
+            "angle": 45.0,
+            "radius": 15.0,
+            "tickPeriod": 500,
+            "capacity": 1000.0,
+            "dischargeRate": 200.0
+          },
+          "min_damage": 14,
+          "max_damage": 14,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.45,
+          "turretRotationSpeed": 1.45,
+          "lockAngleCos": 0,
+          "maxAngleCos": 0
         },
         {
-          "type": "turret_turn_speed",
-          "value": "74.5"
+          "has_wwd": false,
+          "reload": 1250,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "chargeRate": 80,
+            "coneAngle": 450.0,
+            "angle": 45.0,
+            "radius": 15.0,
+            "tickPeriod": 500,
+            "capacity": 1000,
+            "dischargeRate": 200
+          },
+          "min_damage": 18,
+          "max_damage": 18,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3,
+          "lockAngleCos": 0,
+          "maxAngleCos": 0
         },
         {
-          "type": "healing_radius",
-          "value": "15"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "heal_rate",
-          "value": "14"
-        },
-        {
-          "type": "vampire_rate",
-          "value": "14"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "83.1"
-        },
-        {
-          "type": "healing_radius",
-          "value": "15"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "heal_rate",
-          "value": "18"
-        },
-        {
-          "type": "vampire_rate",
-          "value": "18"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "97.4"
-        },
-        {
-          "type": "healing_radius",
-          "value": "15"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "heal_rate",
-          "value": "24"
-        },
-        {
-          "type": "vampire_rate",
-          "value": "24"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "120.3"
-        },
-        {
-          "type": "healing_radius",
-          "value": "15"
+          "has_wwd": false,
+          "reload": 1000,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "chargeRate": 100,
+            "coneAngle": 450.0,
+            "angle": 45.0,
+            "radius": 15.0,
+            "tickPeriod": 500,
+            "capacity": 1000,
+            "dischargeRate": 200
+          },
+          "min_damage": 24,
+          "max_damage": 24,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 2.1,
+          "turretRotationSpeed": 2.1,
+          "lockAngleCos": 0,
+          "maxAngleCos": 0
         }
       ]
     },
@@ -424,60 +558,106 @@
       "rang_m1": "12",
       "rang_m2": "13",
       "rang_m3": "14",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "21 - 35"
+          "has_wwd": true,
+          "reload": 3500,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 50.0,
+          "min_damage_radius": 120.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "minSplashDamageRadius": 10.0,
+            "impactForce": 2.0,
+            "maxSplashDamageRadius": 5.0,
+            "minSplashDamagePercent": 25.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 21,
+          "max_damage": 35,
+          "impactCoeff": 1.15,
+          "kickback": 1.3,
+          "turretRotationAccel": 0.8,
+          "turretRotationSpeed": 0.8
         },
         {
-          "type": "shot_frequency",
-          "value": "17.1"
+          "has_wwd": true,
+          "reload": 3160,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 50.0,
+          "min_damage_radius": 120.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "minSplashDamageRadius": 10.0,
+            "impactForce": 2.0,
+            "maxSplashDamageRadius": 5.0,
+            "minSplashDamagePercent": 25.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 22,
+          "max_damage": 37,
+          "impactCoeff": 1.7,
+          "kickback": 1.3,
+          "turretRotationAccel": 1.15,
+          "turretRotationSpeed": 1.15
         },
         {
-          "type": "turret_turn_speed",
-          "value": "45.8"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "22 - 37"
+          "has_wwd": true,
+          "reload": 2700,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 50.0,
+          "min_damage_radius": 120.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "minSplashDamageRadius": 10.0,
+            "impactForce": 2.0,
+            "maxSplashDamageRadius": 5.0,
+            "minSplashDamagePercent": 25.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 24,
+          "max_damage": 41,
+          "impactCoeff": 1.35,
+          "kickback": 1.3,
+          "turretRotationAccel": 1.15,
+          "turretRotationSpeed": 1.15
         },
         {
-          "type": "shot_frequency",
-          "value": "19.0"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "51.6"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "24 - 41"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "22.2"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "65.9"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "26-46"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "26.7"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "91.7"
+          "has_wwd": true,
+          "reload": 2250,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 50.0,
+          "min_damage_radius": 120.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "minSplashDamageRadius": 10.0,
+            "impactForce": 2.0,
+            "maxSplashDamageRadius": 5.0,
+            "minSplashDamagePercent": 25.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 26,
+          "max_damage": 46,
+          "impactCoeff": 1.4,
+          "kickback": 1.3,
+          "turretRotationAccel": 1.6,
+          "turretRotationSpeed": 1.6
         }
       ]
     },
@@ -496,76 +676,118 @@
       "rang_m1": "13",
       "rang_m2": "14",
       "rang_m3": "15",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage_per_second",
-          "value": "20"
+          "has_wwd": true,
+          "reload": 1000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "energyDischargeSpeed": 120,
+            "damageAreaRange": 20.0,
+            "damageAreaConeAngle": 0.349066,
+            "weaponTickMsec": 500,
+            "energyCapacity": 1000,
+            "energyRechargeSpeed": 50
+          },
+          "charingTime": 100,
+          "weakeningCoeff": 0,
+          "min_damage": 20,
+          "max_damage": 20,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.6,
+          "turretRotationSpeed": 1.6,
+          "coolingSpeed": 3.5
         },
         {
-          "type": "turret_turn_speed",
-          "value": "83.1"
+          "has_wwd": true,
+          "reload": 1000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "energyDischargeSpeed": 120,
+            "damageAreaRange": 20.0,
+            "damageAreaConeAngle": 0.349066,
+            "weaponTickMsec": 500,
+            "energyCapacity": 1000,
+            "energyRechargeSpeed": 60
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 22,
+          "max_damage": 22,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 1.8,
+          "turretRotationSpeed": 1.8,
+          "coolingSpeed": 3.5
         },
         {
-          "type": "cone_angle",
-          "value": "20"
+          "has_wwd": true,
+          "reload": 1000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "energyDischargeSpeed": 120,
+            "damageAreaRange": 20.0,
+            "damageAreaConeAngle": 0.349066,
+            "weaponTickMsec": 500,
+            "energyCapacity": 1000,
+            "energyRechargeSpeed": 80
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 26,
+          "max_damage": 26,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 2.2,
+          "turretRotationSpeed": 2.2,
+          "coolingSpeed": 3.5
         },
         {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage_per_second",
-          "value": "22"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "93.4"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage_per_second",
-          "value": "26"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "111.7"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage_per_second",
-          "value": "32"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "146.1"
-        },
-        {
-          "type": "cone_angle",
-          "value": "20"
-        },
-        {
-          "type": "shot_range",
-          "value": "20"
+          "has_wwd": true,
+          "reload": 1000,
+          "max_damage_radius": 15.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 20.0,
+          "num_rays_up": 0,
+          "auto_aiming_down": 0.0,
+          "num_rays_down": 0,
+          "auto_aiming_up": 0.0,
+          "special_entity": {
+            "energyDischargeSpeed": 120,
+            "damageAreaRange": 20.0,
+            "damageAreaConeAngle": 0.349066,
+            "weaponTickMsec": 500,
+            "energyCapacity": 1000,
+            "energyRechargeSpeed": 100
+          },
+          "charingTime": 0,
+          "weakeningCoeff": 0,
+          "min_damage": 32,
+          "max_damage": 32,
+          "impactCoeff": 2.5,
+          "kickback": 0,
+          "turretRotationAccel": 3,
+          "turretRotationSpeed": 3,
+          "coolingSpeed": 3.5
         }
       ]
     },
@@ -584,76 +806,114 @@
       "rang_m1": "14",
       "rang_m2": "15",
       "rang_m3": "16",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "10 - 12"
+          "has_wwd": true,
+          "reload": 600,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 80.0,
+          "num_rays_up": 134,
+          "auto_aiming_down": 0.444346,
+          "num_rays_down": 204,
+          "auto_aiming_up": 0.291986,
+          "special_entity": {
+            "shotDistance": 80.0,
+            "energyPerShot": 2569,
+            "shotSpeed": 60.0,
+            "energyCapacity": 20000,
+            "energyRechargeSpeed": 1901.0,
+            "shotRadius": 1.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 10,
+          "max_damage": 12,
+          "impactCoeff": 1,
+          "kickback": 1.1,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3
         },
         {
-          "type": "shot_frequency",
-          "value": "100.0"
+          "has_wwd": true,
+          "reload": 580,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 80.0,
+          "num_rays_up": 134,
+          "auto_aiming_down": 0.444346,
+          "num_rays_down": 204,
+          "auto_aiming_up": 0.291986,
+          "special_entity": {
+            "shotDistance": 80.0,
+            "energyPerShot": 2492,
+            "shotSpeed": 60.0,
+            "energyCapacity": 20000,
+            "energyRechargeSpeed": 2000.0,
+            "shotRadius": 1.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 10,
+          "max_damage": 13,
+          "impactCoeff": 1,
+          "kickback": 1.18,
+          "turretRotationAccel": 1.3,
+          "turretRotationSpeed": 1.3
         },
         {
-          "type": "turret_turn_speed",
-          "value": "74.5"
+          "has_wwd": true,
+          "reload": 550,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 80.0,
+          "num_rays_up": 134,
+          "auto_aiming_down": 0.444346,
+          "num_rays_down": 204,
+          "auto_aiming_up": 0.291986,
+          "special_entity": {
+            "shotDistance": 80.0,
+            "energyPerShot": 2472,
+            "shotSpeed": 60.0,
+            "energyCapacity": 20000,
+            "energyRechargeSpeed": 2222.0,
+            "shotRadius": 1.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 11,
+          "max_damage": 15,
+          "impactCoeff": 1.05,
+          "kickback": 1.1,
+          "turretRotationAccel": 1.7,
+          "turretRotationSpeed": 1.7
         },
         {
-          "type": "shot_range",
-          "value": "80"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "10 - 13"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "104.3"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "83.1"
-        },
-        {
-          "type": "shot_range",
-          "value": "80"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "11 - 15"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "107.1"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "97.4"
-        },
-        {
-          "type": "shot_range",
-          "value": "80"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "12 - 16"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "120.0"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "120.3"
-        },
-        {
-          "type": "shot_range",
-          "value": "80"
+          "has_wwd": true,
+          "reload": 500,
+          "max_damage_radius": 60.0,
+          "min_damage_percent": 0.0,
+          "min_damage_radius": 80.0,
+          "num_rays_up": 134,
+          "auto_aiming_down": 0.344346,
+          "num_rays_down": 204,
+          "auto_aiming_up": 0.291986,
+          "special_entity": {
+            "shotDistance": 80.0,
+            "energyPerShot": 2361,
+            "shotSpeed": 60.0,
+            "energyCapacity": 20000,
+            "energyRechargeSpeed": 2500.0,
+            "shotRadius": 1.0
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 12,
+          "max_damage": 16,
+          "impactCoeff": 1.12,
+          "kickback": 1.1,
+          "turretRotationAccel": 2.1,
+          "turretRotationSpeed": 2.1
         }
       ]
     },
@@ -672,92 +932,142 @@
       "rang_m1": "15",
       "rang_m2": "16",
       "rang_m3": "17",
-      "propertys_m0": [
+      "mods": [
         {
-          "type": "damage",
-          "value": "16 - 20"
+          "has_wwd": true,
+          "reload": 2000,
+          "max_damage_radius": 100.0,
+          "min_damage_percent": 100.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "impact_quick_shot": 1.2,
+            "minimum_fov": 0.698132,
+            "inital_fov": 0.349066,
+            "max_energy": 1000.0,
+            "elevation_angle_up": 0.20944,
+            "shrubs_hiding_radius_max": 8000.0,
+            "discharge_rate": 113.63636,
+            "shrubs_hiding_radius_min": 2000.0,
+            "elevation_angle_down": -0.261799,
+            "horizontal_targeting_speed": 0.244346,
+            "charge_rate": 294.11765,
+            "vertical_targeting_speed": 0.244346
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 16,
+          "max_damage": 20,
+          "fov_max_damage": 100,
+          "impactCoeff": 2,
+          "kickback": 1.2,
+          "turretRotationAccel": 0.49,
+          "turretRotationSpeed": 0.49
         },
         {
-          "type": "shot_frequency",
-          "value": "17.6"
+          "has_wwd": true,
+          "reload": 1900,
+          "max_damage_radius": 100.0,
+          "min_damage_percent": 100.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "impact_quick_shot": 1.35,
+            "minimum_fov": 0.698132,
+            "inital_fov": 0.349066,
+            "max_energy": 1000.0,
+            "elevation_angle_up": 0.20944,
+            "shrubs_hiding_radius_max": 8000.0,
+            "discharge_rate": 116.27907,
+            "shrubs_hiding_radius_min": 2000.0,
+            "elevation_angle_down": -0.261799,
+            "horizontal_targeting_speed": 0.261799,
+            "charge_rate": 312.5,
+            "vertical_targeting_speed": 0.261799
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 18,
+          "max_damage": 22,
+          "fov_max_damage": 110,
+          "impactCoeff": 2.2,
+          "kickback": 1.28,
+          "turretRotationAccel": 0.525,
+          "turretRotationSpeed": 0.525
         },
         {
-          "type": "shaft_damage",
-          "value": "18 - 100"
+          "has_wwd": true,
+          "reload": 1750,
+          "max_damage_radius": 100.0,
+          "min_damage_percent": 100.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "impact_quick_shot": 1.5,
+            "minimum_fov": 0.698132,
+            "inital_fov": 0.349066,
+            "max_energy": 1000.0,
+            "elevation_angle_up": 0.20944,
+            "shrubs_hiding_radius_max": 8000.0,
+            "discharge_rate": 119.04762,
+            "shrubs_hiding_radius_min": 2000.0,
+            "elevation_angle_down": -0.261799,
+            "horizontal_targeting_speed": 0.296706,
+            "charge_rate": 333.33334,
+            "vertical_targeting_speed": 0.296706
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 23,
+          "max_damage": 27,
+          "fov_max_damage": 140,
+          "impactCoeff": 2.4,
+          "kickback": 1.42,
+          "turretRotationAccel": 0.6,
+          "turretRotationSpeed": 0.6
         },
         {
-          "type": "shaft_shot_frequency",
-          "value": "4.9"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "28"
-        }
-      ],
-      "propertys_m1": [
-        {
-          "type": "damage",
-          "value": "18 - 22"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "18.8"
-        },
-        {
-          "type": "shaft_damage",
-          "value": "20 - 110"
-        },
-        {
-          "type": "shaft_shot_frequency",
-          "value": "5.1"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "30"
-        }
-      ],
-      "propertys_m2": [
-        {
-          "type": "damage",
-          "value": "23 - 27"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "20.0"
-        },
-        {
-          "type": "shaft_damage",
-          "value": "25 - 140"
-        },
-        {
-          "type": "shaft_shot_frequency",
-          "value": "5.3"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "34"
-        }
-      ],
-      "propertys_m3": [
-        {
-          "type": "damage",
-          "value": "28 - 32"
-        },
-        {
-          "type": "shot_frequency",
-          "value": "21.4"
-        },
-        {
-          "type": "shaft_damage",
-          "value": "30 - 180"
-        },
-        {
-          "type": "shaft_shot_frequency",
-          "value": "5.5"
-        },
-        {
-          "type": "turret_turn_speed",
-          "value": "40"
+          "has_wwd": true,
+          "reload": 1600,
+          "max_damage_radius": 100.0,
+          "min_damage_percent": 100.0,
+          "min_damage_radius": 100.0,
+          "num_rays_up": 73,
+          "auto_aiming_down": 0.20944,
+          "num_rays_down": 97,
+          "auto_aiming_up": 0.15708,
+          "special_entity": {
+            "impact_quick_shot": 1.65,
+            "minimum_fov": 0.698132,
+            "inital_fov": 0.349066,
+            "max_energy": 1000.0,
+            "elevation_angle_up": 0.20944,
+            "shrubs_hiding_radius_max": 8000.0,
+            "discharge_rate": 121.95122,
+            "shrubs_hiding_radius_min": 2000.0,
+            "elevation_angle_down": -0.261799,
+            "horizontal_targeting_speed": 0.349066,
+            "charge_rate": 357.14285,
+            "vertical_targeting_speed": 0.349066
+          },
+          "charingTime": 1200,
+          "weakeningCoeff": 0,
+          "min_damage": 28,
+          "max_damage": 32,
+          "fov_max_damage": 180,
+          "impactCoeff": 2.8,
+          "kickback": 1.63288,
+          "turretRotationAccel": 0.7,
+          "turretRotationSpeed": 0.7
         }
       ]
     }

@@ -104,10 +104,8 @@ implements IWeapon {
                 this.bfModel.cheatDetected(this.player, this.getClass());
                 return;
             }
-            float damage = (float)((double)this.entity.fov_damage_max * ((double)this.entity.maxEnergy - energy) / (double)this.entity.maxEnergy);
-            if (damage < 30.0f) {
-                damage = this.entity.damage_min;
-            }
+            float chargeFraction = (float)(energy / (double)this.entity.maxEnergy);
+            float damage = (float)((double)this.entity.damage_min + ((double)this.entity.fov_damage_max - (double)this.entity.damage_min) * chargeFraction);
             for (int i = 0; i < targetsTanks.length; ++i) {
                 this.bfModel.tanksKillModel.damageTank(targetsTanks[i], this.player, damage, true);
                 damage /= 2.0f;
