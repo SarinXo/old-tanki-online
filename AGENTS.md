@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Работу вести в текущей ветке в корне проекта!
+
 ## Назначение проекта
 
 `tanki-online-old` — Java-сервер для старого Flash-клиента игры GTanks / Tanki Online.
@@ -209,26 +211,15 @@ type;arg1;arg2;...;end~
 - легаси-MySQL (`environment/db/init.sql`, docker compose) оставлен в репо, но не используется;
 - сущности `Payment` и `UserViewedNewsInfo` вырезаны (платежи и новости удалены из кода).
 
-Важно:
-- в MySQL 8 и H2 `rank` — зарезервированное слово;
-- в `hibernate.cfg.xml` должно быть:
-  ```xml
-  <property name="hibernate.globally_quoted_identifiers">true</property>
-  ```
-- `hbm2ddl.auto=validate` — схему меняем только через `h2-init.sql`;
-- у `User` почти все колонки в аннотациях помечены `unique=true`, но это никогда не применялось (схема всегда из SQL-файла) — не давайте Hibernate создавать схему из аннотаций.
-
 ## Правила изменения
 
 - Много файлов декомпилировано CFR. Не делай массовый рефакторинг и переименования без необходимости.
 - Не трогай синтетические поля `$SWITCH_TABLE$...`, если не понимаешь, как они используются.
 - Сохраняй имена команд, типы и JSON-ключи: клиент жёстко ожидает текущий контракт.
 - Не меняй `ProtocolTransfer.num` на `aes.length()`: клиент использует сдвиг `key + 1`.
-- Для новых колонок с зарезервированными словами MySQL используй экранирование или глобальный quoting.
 - Не редактируй `dependency-reduced-pom.xml` — он генерируется `maven-shade-plugin`.
 - Не коммить `target/`, `.idea/`, `*.iml`, `server.out.log`, `server.err.log`.
 - Клиент `client/` — готовые бинарники. Менять их только если задача явно про клиент.
-- Discord-бот, платежи и авто-рассылка сообщений в чат (system tips) вырезаны — не возвращай их случайно.
 
 ## Проверка изменений
 
@@ -243,25 +234,12 @@ type;arg1;arg2;...;end~
    - `User registered` / `has been logged`
 6. проверить сценарий, который менял.
 
-## Известные проблемы
-
-- **Бесконечная загрузка клиента** — обычно сервер упал на регистрации/входе и не отправил `auth;accept` или лобби-команды. Смотреть `server.err.log`/`server.log`.
-- **SQL-ошибка с `rank`** — MySQL 8 и H2 требуют quoting; проверь `hibernate.globally_quoted_identifiers`.
-- **`SystemConsoleHandler ... No line found`** — сервер запущен без stdin (фоном/с перенаправлением). Безвредно, но консольные команды не работают.
-- **Maven timeout к Maven Central** — часть плагинов может отсутствовать в кэше; использовать закешированные версии/offline.
-- **Netty 4 vs Netty 3** — код использует `org.jboss.netty`, не `io.netty`.
-- **Schema-validation: wrong column type** — `hbm2ddl.auto=validate` строго сверяет типы: длинные текстовые колонки должны быть `@Lob`/CLOB в `h2-init.sql`, а нативные SQL-запросы — переносимыми.
 
 ## Частые задачи
 
 ### Поменять порт сервера
 - `src/main/resources/config/netty.cfg`
 - `client/socket.cfg`
-
-### Поменять БД
-- `src/main/resources/config/hibernate.cfg.xml` (H2: `jdbc:h2:file:./data/gtanks;AUTO_SERVER=TRUE`)
-- `src/main/resources/db/h2-init.sql` — H2-схема
-- легаси-MySQL: `environment/docker-compose.yml`, `environment/db/init.sql`
 
 ### Добавить предмет в магазин
 - `src/main/resources/data/json/turrets.json` / `hulls.json` / `colormaps.json` / `inventory.json` / `effects.json`
