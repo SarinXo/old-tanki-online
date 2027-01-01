@@ -48,7 +48,7 @@ extends Thread {
             case "rf": {
                 Logger.log(Type.WARNING, "Attention! The factories of weapons and hulls is reloaded!");
                 WeaponsFactory.init(ResourceUtils.data("json"));
-                HullsFactory.init(ResourceUtils.data("config/equipment/hulls"));
+                HullsFactory.init(ResourceUtils.data("json"));
                 this.promocodeService.loadPromoCodes();
                 break;
             }

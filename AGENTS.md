@@ -51,7 +51,7 @@ src/main/java/gtanks/
   utils/                    # ResourceUtils, RankUtils, StringUtils
 
 src/main/resources/
-  config/                   # hibernate.cfg.xml, netty.cfg, log4j, equipment/hulls (cfg корпусов)
+  config/                   # hibernate.cfg.xml, netty.cfg, log4j
   data/                     # JSON оружия/корпусов, карты, группы, капча
   db/                       # h2-init.sql — H2-схема (применяется при старте)
 
@@ -150,7 +150,15 @@ java -jar target/server.jar
 
 Ключи и значения wire — контракт клиента: переименовывать и удалять ключи нельзя, менять значения синхронно с клиентом.
 
-Корпуса — не переведены на эту схему: боевые параметры корпусов по-прежнему в `config/equipment/hulls/*.cfg`.
+### Конфиги корпусов
+
+Единственный источник данных о корпусах — те же JSON-и в `src/main/resources/data/json/`:
+`hulls.json` (обычные) и `specialHulls.json` (спецкорпуса). `.cfg`-файлы корпусов (`data/config/equipment/hulls`) удалены — править характеристики нужно только в JSON.
+
+- `mods[]` в каждом item — боевые параметры по модификациям (ключи `mass`, `power`, `speed`, `turn_speed`, `hp`): обычные корпуса — m0–m3, спецкорпуса — только m0 (как было в `.cfg`). Читает `HullsFactory`, ключ `<id>_m<N>`;
+- `propertys_m0..m3` (armor/speed/turn_speed) — витрина гаража, ручные строки; они осознанно не выводятся из `mods` (например, у `wasp` витринная скорость не равна боевой), при правке боевых характеристик эти поля обновлять вручную.
+
+Перезагрузка: консольная команда `rf` перечитывает и `HullsFactory`.
 
 ### Сеть
 

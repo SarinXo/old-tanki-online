@@ -71,6 +71,15 @@
           "type": "turn_speed",
           "value": "230"
         }
+      ],
+      "mods": [
+        {
+          "mass": 1000.0,
+          "power": 100000.0,
+          "speed": 11.5,
+          "turn_speed": 2.0,
+          "hp": 150
+        }
       ]
     },
     {
@@ -142,6 +151,36 @@
         {
           "type": "turn_speed",
           "value": "200"
+        }
+      ],
+      "mods": [
+        {
+          "mass": 1000.0,
+          "power": 70000.0,
+          "speed": 7.0,
+          "turn_speed": 0.8,
+          "hp": 150
+        },
+        {
+          "mass": 1000.0,
+          "power": 85000.0,
+          "speed": 8.5,
+          "turn_speed": 0.9,
+          "hp": 200
+        },
+        {
+          "mass": 1000.0,
+          "power": 95000.0,
+          "speed": 9.5,
+          "turn_speed": 1.1,
+          "hp": 400
+        },
+        {
+          "mass": 1000.0,
+          "power": 110000.0,
+          "speed": 11.0,
+          "turn_speed": 1.4,
+          "hp": 600
         }
       ]
     },
@@ -215,6 +254,15 @@
           "type": "turn_speed",
           "value": "140"
         }
+      ],
+      "mods": [
+        {
+          "mass": 1250.0,
+          "power": 120000.0,
+          "speed": 8.9,
+          "turn_speed": 2.92,
+          "hp": 170
+        }
       ]
     },
     {
@@ -286,6 +334,15 @@
         {
           "type": "turn_speed",
           "value": "140"
+        }
+      ],
+      "mods": [
+        {
+          "mass": 2000.0,
+          "power": 200000.0,
+          "speed": 5.5,
+          "turn_speed": 1.1,
+          "hp": 220
         }
       ]
     },
@@ -359,6 +416,15 @@
           "type": "turn_speed",
           "value": "200"
         }
+      ],
+      "mods": [
+        {
+          "mass": 1200.0,
+          "power": 130000.0,
+          "speed": 9.0,
+          "turn_speed": 2.79,
+          "hp": 170
+        }
       ]
     },
     {
@@ -430,6 +496,15 @@
         {
           "type": "turn_speed",
           "value": "110"
+        }
+      ],
+      "mods": [
+        {
+          "mass": 1300.0,
+          "power": 95000.0,
+          "speed": 6.5,
+          "turn_speed": 8.0,
+          "hp": 200
         }
       ]
     },
@@ -503,6 +578,15 @@
           "type": "turn_speed",
           "value": "195"
         }
+      ],
+      "mods": [
+        {
+          "mass": 1250.0,
+          "power": 125000.0,
+          "speed": 8.5,
+          "turn_speed": 2.88,
+          "hp": 150
+        }
       ]
     },
     {
@@ -574,6 +658,15 @@
         {
           "type": "turn_speed",
           "value": "230"
+        }
+      ],
+      "mods": [
+        {
+          "mass": 3500.0,
+          "power": 300000.0,
+          "speed": 9.5,
+          "turn_speed": 3.0,
+          "hp": 500
         }
       ]
     }

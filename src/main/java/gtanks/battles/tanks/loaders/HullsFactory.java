@@ -1,44 +1,45 @@
-/*
- * Decompiled with CFR 0.153-SNAPSHOT (d6f6758-dirty).
- */
 package gtanks.battles.tanks.loaders;
 
 import gtanks.battles.tanks.hulls.Hull;
+import gtanks.logger.Logger;
+import gtanks.logger.Type;
 import gtanks.main.ServerException;
-import gtanks.utils.StringUtils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.io.IOException;
 import java.util.HashMap;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
-import org.json.simple.parser.ParseException;
 
 public class HullsFactory {
+    private static final String[] HULL_FILES = {"hulls.json", "specialHulls.json"};
     private static final HashMap<String, Hull> hulls = new HashMap();
 
-    public static void init(String path2configs) {
+    public static void init(String path2json) {
         hulls.clear();
+        Logger.log("Hulls Factory inited. Loading hulls...");
         try {
-            File file = new File(path2configs);
-            for (File config : file.listFiles()) {
-                HullsFactory.parse(config);
+            for (String fileName : HULL_FILES) {
+                File file = new File(path2json, fileName);
+                Logger.log("Loading " + fileName + "...");
+                JSONObject root = (JSONObject)new JSONParser().parse(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8));
+                for (Object itemObj : (JSONArray)root.get("items")) {
+                    JSONObject item = (JSONObject)itemObj;
+                    String family = (String)item.get("id");
+                    JSONArray mods = (JSONArray)item.get("mods");
+                    for (int m = 0; m < mods.size(); ++m) {
+                        JSONObject mod = (JSONObject)mods.get(m);
+                        Hull hull = new Hull(HullsFactory.flt(mod, "mass"), HullsFactory.flt(mod, "power"), HullsFactory.flt(mod, "speed"), HullsFactory.flt(mod, "turn_speed"), HullsFactory.flt(mod, "hp"));
+                        hulls.put(family + "_m" + m, hull);
+                    }
+                }
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
-    }
-
-    private static void parse(File config) throws IOException, ParseException {
-        JSONObject jobj = (JSONObject)new JSONParser().parse(new InputStreamReader(new FileInputStream(config), StandardCharsets.UTF_8));
-        String type = (String)jobj.get("type");
-        for (Object obj : (JSONArray)jobj.get("modifications")) {
-            JSONObject jt = (JSONObject)obj;
-            Hull hull = new Hull((float)((Double)jt.get("mass")).doubleValue(), (float)((Double)jt.get("power")).doubleValue(), (float)((Double)jt.get("speed")).doubleValue(), (float)((Double)jt.get("turn_speed")).doubleValue(), ((Long)jt.get("hp")).longValue());
-            hulls.put(StringUtils.concatStrings(type, "_", (String)jt.get("modification")), hull);
+        catch (Exception error) {
+            error.printStackTrace();
+            Logger.log(Type.ERROR, "Loading hulls failed. " + error.getMessage());
         }
     }
 
@@ -50,5 +51,15 @@ public class HullsFactory {
         }
         return hull;
     }
-}
 
+    private static double dbl(Object value) {
+        if (value instanceof Number) {
+            return ((Number)value).doubleValue();
+        }
+        throw new IllegalArgumentException("Expected a number, got: " + value);
+    }
+
+    private static float flt(JSONObject source, String key) {
+        return (float)HullsFactory.dbl(source.get(key));
+    }
+}
