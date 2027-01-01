@@ -6,18 +6,83 @@
 
 ## Установленный билд
 
-В `client/battles.swf` сейчас установлен билд **t2000 + fast**:
+В `client/battles.swf` сейчас установлен билд **t2000 + fast + res + worker**
+(4 патча):
 
 | Параметр | Значение |
 |----------|----------|
-| SHA256 | `B1887C7F02292964…` (13088623 байт) |
-| Оригинал (бэкап) | `2FF520DCF762DCE0…`, 13082425 байт |
+| SHA256 | `6D864E395A056B1C64CFD29DBFD09FF823924E67186DC473E1109CCC8AFF8168` (13088610 байт) |
+| Оригинал (бэкап) | `client/temp/battles_original.swf`, `client/temp/battles_before_res_patch.bak` |
 | Патч 1 | `GarageModel.objectLoaded()`: таймер открытия гаража 6000 → **2000 мс** |
 | Патч 2 | `GTanksLoaderWindow.setFullAndClose()`: порог скрытия окна загрузки 500 → **10** |
+| Патч 3 | `ResourceUtil`: жизненный цикл картинок боя (см. ниже) |
+| Патч 4 | `AlcWorkerSprite.run`: NOP `System.exit` (см. ниже) |
 
 Итог в игре: лоадер-окно лобби исчезает сразу после готовности лобби (~6.5 с
 после старта клиента вместо ~14.5 с), гараж открывается через 2 с после клика
-по кнопке (вместо 6 с), без linger-оверлея поверх гаража.
+по кнопке (вместо 6 с), без linger-оверлея поверх гаража; выход из боя в гараж
+не падает (раньше — OOM через раз, с патчем 3 без патча 4 — детерминированный
+тихий exit 0).
+
+## Патч 3: жизненный цикл картинок боя (OOM при выходе в гараж)
+
+**Симптом:** выход из боя сразу в гараж падал с `error: out of memory`
+(exit 128) вероятностно (~7 из 10). MMgc резервирует один регион 2 GB на
+старте — запас по адресному пространству всего ~800 MB, и послебоевой
+шторм повторных декодей картинок в него упирался.
+
+**Причина:** при входе в бой `ResourceUtil._-Mo` клонировал картинки боя в
+`inbattleList`, после чего **стирал весь основной `list`** картинок лобби.
+При выходе из боя `ResourceUtil._-C1G` сбрасывал `resourceLoaded=false` и
+вызывал `reload()` → лоадер заново скачивал `resourceImages.json` и
+**заново декодировал все картинки** при построении гаража
+(`Lobby.parseGarageItems` ждёт `resourceLoaded`, затем `GarageWindow`/
+`TankPreview` декодируют всё сразу).
+
+**Правка** (`PatchRes.java`, NOP обоих фрагментов в `_-C1G` и `_-Mo`):
+- `_ -C1G`: остаётся только `isInBattle=false` — `resourceLoaded` больше
+  не сбрасывается, `reload()` не вызывается;
+- `_-Mo`: не стирается `loaderImages.list` (клонирование в `inbattleList`
+  сохранено).
+
+Семантика после патча: полный список картинок лобби живёт сквозь бои;
+текстуры карт — в `inbattleList` до следующего боя; после первого лоада
+`resourceLoaded` остаётся true навсегда. Пик памяти в бою вырастает
+(~1.0–1.1 GB private commit против ~850 MB), но шторм повторных декодей
+исчезает — OOM не воспроизводится (5/5).
+
+Важно: сам по себе патч 3 (без патча 4) приводил к **детерминированному
+тихому exit 0** при выходе в гараж — см. патч 4. Применять их только парой.
+
+## Патч 4: NOP System.exit во flascc/webp-воркере
+
+**Симптом:** после патча 3 клиент молча умирал (exit code 0, пустой stdout)
+~1 с после подтверждения выхода в гараж — детерминированно на пути
+«бой → гараж».
+
+**Причина:** единственный механизм тихого выхода в клиенте —
+`sineysoft/webp/AlcWorkerSprite.run()`: C-код flascc (webp-декодер) вызывает
+`exit(0)` → `CModule.callI` бросает `Exit` → обработчик делает
+`System.exit(e.code)` → умирает **весь процесс Flash Player**, а не только
+воркер. Никаких `fscommand("quit")` и прочих `System.exit` в клиенте нет.
+
+**Правка** (`PatchWorker.java`): NOP четырёх инструкций
+`getlex System; getlex e; getproperty code; callpropvoid exit`
+(инструкции 79–82 тела `run`). Ловля `Exit` сохранена — воркер просто
+продолжает жить. Декоде webp (skybox боёв, картинки ресурсов) работают
+и после этого — проверено двойным циклом «бой → гараж → бой → гараж».
+
+## Эмпирика: матрица прогонов «бой → гараж» (тест `test-exit-garage.ps1`)
+
+| Билд | Результат |
+|------|-----------|
+| оригинал | OOM exit 128 ~7/10, остальные живы |
+| патч 3 только `_-Mo` | как оригинал (OOM вероятностный) |
+| патч 3 только `_-C1G` | жив, но гараж пустой (`resourceLoaded=true` при стёртом `list`) |
+| патч 3 оба | детерминированный тихий exit 0 |
+| **патч 3 + патч 4** | **жив всегда (5/5 + двойной цикл), гараж рисуется полностью** |
+
+Контроль (лобби → гараж без боя): оригинал и все билды — живы.
 
 ## Патч 1: задержка открытия гаража
 
@@ -97,7 +162,20 @@ java  -cp "swfpatch;$ffdec" PatchSwf in.swf out.swf 2000
 # 2) порог скрытия (PatchCloseThreshold.java: 2-й pushshort 500 в setFullAndClose)
 javac -cp $ffdec -d swfpatch PatchCloseThreshold.java
 java  -cp "swfpatch;$ffdec" PatchCloseThreshold out.swf final.swf 10
+
+# 3) ресурсы боя (PatchRes.java: NOP _-C1G resourceLoaded=false + reload(), NOP _-Mo list.clear()/new)
+javac -cp $ffdec -d swfpatch PatchRes.java
+java  -cp "swfpatch;$ffdec" PatchRes in.swf out.swf          # оба фрагмента
+java  -cp "swfpatch;$ffdec" PatchRes in.swf out.swf --dry    # только поиск
+java  -cp "swfpatch;$ffdec" PatchRes in.swf out.swf "" C1G   # только _-C1G
+
+# 4) webp-воркер (PatchWorker.java: NOP System.exit(e.code) в AlcWorkerSprite.run)
+javac -cp $ffdec -d swfpatch PatchWorker.java
+java  -cp "swfpatch;$ffdec" PatchWorker in.swf out.swf
 ```
+
+Порядок применения патчей 3 и 4 не важен (разные методы), но применять их
+нужно вместе: патч 3 без патча 4 даёт детерминированный тихий exit 0.
 
 Проверка применения: патчер печатает найденные инструкции (`patched=0` →
 остановиться); SHA256/размер результата сравнить с эталоном таблицы выше.
