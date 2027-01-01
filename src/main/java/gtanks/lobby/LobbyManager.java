@@ -102,6 +102,7 @@ public class LobbyManager {
 
     public void executeCommand(Command cmd) {
         try {
+            Logger.log("[CMD] user=" + this.localUser.getNickname() + " type=" + cmd.type + " args=" + java.util.Arrays.toString(cmd.args));
             if (!this.packetLimitService.allowPacket()) {
                 // empty if block
             }
@@ -750,8 +751,12 @@ public class LobbyManager {
     }
 
     public void sendGarageData() {
-        this.send(Type.GARAGE, "init_garage_items", this.getGarageItemsJson());
-        this.send(Type.GARAGE, "init_market", this.getMarketJson());
+        long t0 = System.nanoTime();
+        String garageJson = this.getGarageItemsJson();
+        String marketJson = this.getMarketJson();
+        Logger.log("[GARAGE_DATA] garageJson=" + (garageJson == null ? -1 : garageJson.length()) + " chars, marketJson=" + (marketJson == null ? -1 : marketJson.length()) + " chars, gen=" + (System.nanoTime() - t0) / 1000000 + " ms");
+        this.send(Type.GARAGE, "init_garage_items", garageJson);
+        this.send(Type.GARAGE, "init_market", marketJson);
     }
 
     private synchronized String getGarageItemsJson() {
